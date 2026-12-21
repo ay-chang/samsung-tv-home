@@ -1,0 +1,13 @@
+# Personal settings and your own TV's app list/icons
+settings.js
+preview/sample-apps.js
+preview/icons/
+
+# Build output
+build/
+*.wgt
+.sign/
+.buildResult/
+
+__pycache__/
+.DS_Store

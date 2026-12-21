@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://homebase.local/HomeBase" version="1.0.0" viewmodes="maximized">
+    <tizen:application id="HmBase0001.HomeBase" package="HmBase0001" required_version="2.3"/>
+    <content src="index.html"/>
+    <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
+    <icon src="icon.png"/>
+    <name>Home</name>
+    <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
+    <tizen:privilege name="http://tizen.org/privilege/application.info"/>
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <!-- Network access is limited to the widgets' data sources. -->
+    <access origin="https://api.open-meteo.com" subdomains="false"/>
+    <access origin="https://api-endpoint.mta.info" subdomains="false"/>
+    <access origin="https://site.api.espn.com" subdomains="false"/>
+    <access origin="https://a.espncdn.com" subdomains="false"/>
+    <access origin="https://query1.finance.yahoo.com" subdomains="false"/>
+    <access origin="https://query2.finance.yahoo.com" subdomains="false"/>
+    <access origin="https://rss.nytimes.com" subdomains="false"/>
+    <tizen:profile name="tv-samsung"/>
+    <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

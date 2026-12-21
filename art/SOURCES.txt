@@ -1,0 +1,33 @@
+Logo artwork downloaded 2026-12-20 from Wikimedia Commons (all marked public domain).
+The *-white.svg files are copies with only their fill colours changed to white.
+
+netflix.svg        https://commons.wikimedia.org/wiki/File:Netflix_2015_logo.svg
+hbomax.svg         https://commons.wikimedia.org/wiki/File:HBO_Max_(2025).svg
+youtube.svg        https://commons.wikimedia.org/wiki/File:YouTube_Logo_2017.svg
+primevideo.svg     https://commons.wikimedia.org/wiki/File:Prime_Video_logo_(2024).svg
+paramountplus.svg  https://commons.wikimedia.org/wiki/File:Paramount%2B_logo.svg
+disneyplus.svg     https://commons.wikimedia.org/wiki/File:Disney%2B_logo.svg
+hulu.svg           https://commons.wikimedia.org/wiki/File:Hulu_logo_(2018).svg
+appletv.svg        https://commons.wikimedia.org/wiki/File:Apple_TV_logo.svg
+mlb.svg            https://commons.wikimedia.org/wiki/File:Major_League_Baseball_logo.svg
+peacock.svg        https://commons.wikimedia.org/wiki/File:NBCUniversal_Peacock_Logo_(2026).svg
+playstation.svg    https://commons.wikimedia.org/wiki/File:PlayStation_logo.svg
+spotify.svg         https://commons.wikimedia.org/wiki/File:Spotify_logo_with_text.svg
+angel.svg           https://commons.wikimedia.org/wiki/File:Angel_Studios_logo.svg
+cbssports.svg       https://commons.wikimedia.org/wiki/File:CBS_Sports_logo.svg
+cnbc.svg            https://commons.wikimedia.org/wiki/File:CNBC_2023.svg
+cnn.svg             https://commons.wikimedia.org/wiki/File:CNN.svg
+espn.svg            https://commons.wikimedia.org/wiki/File:ESPN_wordmark.svg
+fandango.svg        https://commons.wikimedia.org/wiki/File:Fandango_at_Home_logo_(horizontal).svg
+freevee.svg         https://commons.wikimedia.org/wiki/File:Freevee_logo.svg
+fubo.svg            https://commons.wikimedia.org/wiki/File:Fubo_2023.svg
+instagram.svg       https://commons.wikimedia.org/wiki/File:Instagram_logo_2022.svg
+samsunginternet.svg https://commons.wikimedia.org/wiki/File:Samsung_Internet_logo.svg
+tnt.svg             https://commons.wikimedia.org/wiki/File:TNT_Logo_2016.svg
+tiktok.svg          https://commons.wikimedia.org/wiki/File:TikTok_logo.svg
+tubi.svg            https://commons.wikimedia.org/wiki/File:Tubi_logo_2024.svg
+twitch.svg          https://commons.wikimedia.org/wiki/File:Twitch_logo_2019.svg
+viaplay.svg         https://commons.wikimedia.org/wiki/File:Viaplay_logo.svg
+xbox.svg            https://commons.wikimedia.org/wiki/File:Xbox_logo_(2019).svg
+youtubetv.svg       https://commons.wikimedia.org/wiki/File:YouTube_TV_logo.svg
+cnbc-white.svg     copy of cnbc.svg with the letters recoloured white (for the navy #001030 tile)

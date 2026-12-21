@@ -1,0 +1,36 @@
+/* Personal settings for Home. Copy this file to settings.js and change it.
+ * settings.js is not committed to git, so your name and location stay private.
+ * Every setting is optional: leave one out to use the default shown here. */
+window.HOME_SETTINGS = {
+  // Shown in the greeting ("Good evening, Sam"). Leave empty for no name.
+  name: '',
+
+  // Weather location. Only these coordinates are sent, to Open-Meteo.
+  place: { name: 'Midtown', lat: 40.758, lon: -73.985 },
+  celsius: false,
+
+  // NYC subway arrivals (MTA live feeds). Stop ids come from the MTA's GTFS stops.txt;
+  // the trailing N or S picks the direction. Feeds: nyct%2Fgtfs (1-7, S),
+  // nyct%2Fgtfs-ace, nyct%2Fgtfs-bdfm, nyct%2Fgtfs-g, nyct%2Fgtfs-jz, nyct%2Fgtfs-l,
+  // nyct%2Fgtfs-nqrw.
+  subway: {
+    title: 'Downtown',
+    stations: [
+      { name: 'Times Sq · 42 St', stop: 'R16S', routes: ['N', 'Q'], feed: 'nyct%2Fgtfs-nqrw' },
+      { name: 'Times Sq · 42 St', stop: '127S', routes: ['1', '2'], feed: 'nyct%2Fgtfs' }
+    ]
+  },
+
+  // Teams for the Scores widget: ESPN league path and team abbreviation.
+  teams: [
+    { league: 'basketball/nba', abbr: 'ny', name: 'Knicks' },
+    { league: 'hockey/nhl', abbr: 'nyr', name: 'Rangers' },
+    { league: 'football/nfl', abbr: 'nyg', name: 'Giants' },
+    { league: 'football/nfl', abbr: 'nyj', name: 'Jets' },
+    { league: 'baseball/mlb', abbr: 'nyy', name: 'Yankees' },
+    { league: 'baseball/mlb', abbr: 'nym', name: 'Mets' }
+  ],
+
+  // Markets widget: Yahoo Finance symbol and display name.
+  markets: [['^GSPC', 'S&P 500'], ['^IXIC', 'Nasdaq'], ['^DJI', 'Dow'], ['BTC-USD', 'Bitcoin']]
+};

@@ -1,0 +1,567 @@
+/* Home, sized for a 1920x1080 TV screen.
+   Kept to what the 2020 Samsung browser engine (Chromium 76) supports and what its
+   graphics chip draws cheaply: no blurred shadows, no constant animations, moving
+   parts on their own layers. The TV has a single font (Samsung's UI font) in two
+   weights, regular and bold, so hierarchy comes from size, spacing and brightness. */
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #07080c;
+}
+
+#stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  z-index: 0;
+  color: #f5f2ec;
+  font-family: "SamsungOne", "Samsung Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  transform-origin: 0 0;
+}
+
+/* ---------- sky ----------
+   Tiny canvases stretched to full screen. The new look is drawn into the hidden
+   layer once, then faded in, which the graphics chip does cheaply. */
+.sky {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  will-change: opacity;
+}
+#sky-a { z-index: -3; }
+#sky-b { z-index: -2; opacity: 0; }
+
+/* Optional fine grain (off by default: measured too costly on this TV). */
+.grain {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  z-index: -1;
+  background-repeat: repeat;
+  will-change: transform;
+}
+
+/* ---------- the page (scrolls up to reveal More apps) ---------- */
+.page {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  padding-bottom: 160px;
+  opacity: 0;
+  transition: opacity 500ms ease-out, transform 420ms cubic-bezier(0.22, 0.8, 0.2, 1);
+  will-change: transform;
+}
+.ready .page { opacity: 1; }
+
+/* ---------- hero ---------- */
+.hero { padding: 56px 112px 0; }
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.eyebrow {
+  font-size: 22px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: rgba(245, 242, 236, 0.55);
+}
+.greeting {
+  margin-top: 10px;
+  font-size: 80px;
+  font-weight: 700;
+  letter-spacing: -2px;
+  line-height: 1.04;
+}
+.subline {
+  margin-top: 16px;
+  font-size: 28px;
+  color: rgba(245, 242, 236, 0.72);
+}
+.subline:empty { display: none; }
+.clock {
+  margin-top: -8px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.clock .time {
+  font-size: 140px;
+  letter-spacing: -4px;
+}
+.clock .ampm {
+  margin-left: 12px;
+  font-size: 40px;
+  letter-spacing: 1px;
+  color: rgba(245, 242, 236, 0.6);
+}
+
+/* ---------- widgets ----------
+   Up to four fixed-size boxes (widgets.js). Each is redrawn only during a pause in
+   key presses, and contain: strict keeps a redraw from re-laying out the page. */
+.summary {
+  margin-top: 14px;
+  font-size: 28px;
+  color: rgba(245, 242, 236, 0.75);
+}
+.summary:empty { display: none; }
+.editing .summary { display: none; }
+
+.widgets {
+  margin-top: 40px;
+  height: 340px;
+  white-space: nowrap;
+}
+.widgets.n0 { display: none; }
+.editing .widgets { visibility: hidden; }
+.widget {
+  display: inline-block;
+  vertical-align: top;
+  position: relative;
+  width: 406px;
+  height: 340px;
+  margin-right: 24px;
+  padding: 26px 30px;
+  box-sizing: border-box;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+  white-space: normal;
+  overflow: hidden;
+  contain: strict;
+}
+.widget:last-child { margin-right: 0; }
+.w-label {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(245, 242, 236, 0.5);
+  white-space: nowrap;
+}
+.w-label .aside { float: right; letter-spacing: 1px; text-transform: none; font-weight: 400; font-size: 18px; }
+.w-empty {
+  margin-top: 90px;
+  font-size: 23px;
+  line-height: 1.35;
+  text-align: center;
+  color: rgba(245, 242, 236, 0.5);
+}
+.wx-icon { display: block; }
+.live {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 5px;
+  background: #ff4d4d;
+  vertical-align: 1px;
+}
+
+/* weather */
+.wx-now { display: flex; align-items: center; margin-top: 14px; height: 96px; }
+.wx-now .wx-icon { flex: none; margin-right: 14px; }
+.wx-now .temp { font-size: 100px; line-height: 1; letter-spacing: -4px; color: #fff; }
+.wx-now .temp sup { font-size: 52px; letter-spacing: 0; vertical-align: top; position: relative; top: 6px; }
+.wx-cond { margin-top: 8px; font-size: 30px; font-weight: 700; color: #fff; white-space: nowrap; }
+.wx-hl { margin-top: 4px; font-size: 22px; color: rgba(245, 242, 236, 0.62); white-space: nowrap; }
+.wx-hours { margin-top: 20px; display: flex; justify-content: space-between; }
+.wx-hours .h { width: 62px; text-align: center; }
+.wx-hours .wx-icon { margin: 0 auto; }
+.wx-hours .t { margin-top: 2px; font-size: 21px; color: #fff; }
+.wx-hours .hr { margin-top: 1px; font-size: 16px; color: rgba(245, 242, 236, 0.5); white-space: nowrap; }
+.wx-hours .pop { font-weight: 700; color: #7cc4ff; }
+
+/* 7-day */
+.days { margin-top: 10px; }
+.day { display: flex; align-items: center; height: 43px; }
+.day .dn { flex: none; width: 76px; font-size: 22px; color: #fff; }
+.day.today .dn { font-weight: 700; }
+.day .wx-icon { flex: none; margin-right: 10px; }
+.day .lo, .day .hi { flex: none; width: 42px; font-size: 22px; text-align: right; }
+.day .lo { color: rgba(245, 242, 236, 0.55); }
+.day .hi { color: #fff; }
+.day .bar {
+  flex: none;
+  position: relative;
+  width: 112px;
+  height: 8px;
+  margin: 0 10px 0 14px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.day .bar .fill { position: absolute; top: 0; height: 8px; border-radius: 4px; }
+.day .bar .dot {
+  position: absolute;
+  top: -3px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(7, 8, 12, 0.8);
+}
+
+/* sun & moon */
+.w-sun .arc { display: block; margin-top: 12px; }
+.sun-cols { display: flex; justify-content: space-between; margin-top: 14px; }
+.sun-cols .k { font-size: 16px; letter-spacing: 2px; text-transform: uppercase; color: rgba(245, 242, 236, 0.45); }
+.sun-cols .v { font-size: 42px; color: #fff; white-space: nowrap; }
+.sun-cols .v small { font-size: 22px; color: rgba(245, 242, 236, 0.6); margin-left: 6px; }
+.sun-cols .daylen { margin-top: 4px; font-size: 18px; color: rgba(245, 242, 236, 0.55); white-space: nowrap; }
+.moon { width: 120px; text-align: center; }
+.moon svg { display: block; margin: 2px auto 8px; }
+.moon .t1 { font-size: 19px; color: #fff; line-height: 1.2; }
+.moon .t2 { margin-top: 2px; font-size: 17px; color: rgba(245, 242, 236, 0.55); }
+
+/* subway */
+.station {
+  margin-top: 16px;
+  font-size: 18px;
+  color: rgba(245, 242, 236, 0.55);
+  white-space: nowrap;
+}
+.train { display: flex; align-items: center; height: 50px; white-space: nowrap; }
+.bullet {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-right: 18px;
+  border-radius: 20px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 40px;
+  text-align: center;
+}
+.train .first { font-size: 32px; color: #fff; min-width: 112px; }
+.train .first small { font-size: 20px; color: rgba(245, 242, 236, 0.6); }
+.train .then { font-size: 21px; color: rgba(245, 242, 236, 0.6); }
+.train .none { font-size: 21px; color: rgba(245, 242, 236, 0.45); }
+
+/* scores */
+.games { margin-top: 12px; }
+.game {
+  display: flex;
+  align-items: center;
+  height: 62px;
+  white-space: nowrap;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.07);
+}
+.game:last-child { box-shadow: none; }
+.game .side { display: flex; align-items: center; width: 122px; color: rgba(245, 242, 236, 0.8); }
+.game .side img { flex: none; width: 30px; height: 30px; margin-right: 8px; }
+.game .ab { font-size: 20px; width: 54px; }
+.game .sc { font-size: 24px; font-weight: 700; color: #fff; }
+.game .side.mine .ab { color: #fff; font-weight: 700; }
+.game .side.lost .sc { color: rgba(245, 242, 236, 0.45); font-weight: 400; }
+.game .at { width: 16px; font-size: 18px; color: rgba(245, 242, 236, 0.4); }
+.game .when { flex: 1; min-width: 0; text-align: right; font-size: 17px; line-height: 1.2; color: rgba(245, 242, 236, 0.6); white-space: normal; overflow: hidden; max-height: 42px; }
+.game .when small { font-size: 16px; color: rgba(245, 242, 236, 0.7); }
+.game.on .when { color: #fff; }
+
+/* markets */
+.quotes { margin-top: 14px; }
+.quote { display: flex; align-items: center; height: 62px; white-space: nowrap; }
+.quote .nm { flex: none; width: 96px; font-size: 21px; color: #fff; }
+.quote .spark { flex: none; margin-right: 12px; }
+.quote .px { flex: 1; font-size: 21px; color: #fff; text-align: right; }
+.quote .chg {
+  flex: none;
+  width: 78px;
+  margin-left: 10px;
+  padding: 4px 0;
+  border-radius: 8px;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+}
+.quote .chg.up { background: rgba(76, 217, 138, 0.16); color: #6fe3a1; }
+.quote .chg.down { background: rgba(255, 107, 107, 0.16); color: #ff8a8a; }
+
+/* headlines */
+.stories { margin-top: 10px; }
+.story { margin-top: 14px; }
+.story .st {
+  font-size: 22px;
+  line-height: 1.27;
+  color: #fff;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.story .sm { margin-top: 3px; font-size: 16px; color: rgba(245, 242, 236, 0.5); }
+
+/* the Widgets tile's glyph: four small squares */
+.tile.action .glyph.squares { display: inline-block; width: 30px; height: 30px; margin-right: 16px; }
+.tile.action .glyph.squares svg { display: block; }
+
+/* ---------- widget picker ---------- */
+.picker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  z-index: 20;
+  background: rgba(6, 7, 11, 0.82);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 200ms ease-out, visibility 0s 200ms;
+}
+.picker.show { opacity: 1; visibility: visible; transition: opacity 200ms ease-out; }
+.picker .panel {
+  position: absolute;
+  left: 460px;
+  top: 150px;
+  width: 1000px;
+  padding: 48px 56px 40px;
+  box-sizing: border-box;
+  border-radius: 32px;
+  background: #151821;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+.p-title { font-size: 48px; font-weight: 700; color: #fff; }
+.p-sub { margin-top: 8px; font-size: 24px; color: rgba(245, 242, 236, 0.6); }
+.p-list { margin-top: 30px; }
+.p-row {
+  display: flex;
+  align-items: center;
+  height: 70px;
+  padding: 0 22px;
+  border-radius: 16px;
+  white-space: nowrap;
+}
+.p-row.focused { background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85); }
+.p-check {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-right: 24px;
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 36px;
+  text-align: center;
+  color: #0b0d12;
+}
+.p-row.on .p-check { background: #fff; box-shadow: none; }
+.p-name { flex: none; width: 250px; font-size: 28px; color: rgba(245, 242, 236, 0.75); }
+.p-row.on .p-name { color: #fff; font-weight: 700; }
+.p-about { font-size: 21px; color: rgba(245, 242, 236, 0.5); overflow: hidden; text-overflow: ellipsis; }
+.p-keys { margin-top: 30px; font-size: 22px; color: rgba(245, 242, 236, 0.7); }
+.p-keys b {
+  display: inline-block;
+  padding: 2px 12px;
+  margin-right: 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.p-keys .sep { margin: 0 18px; opacity: 0.35; }
+
+/* ---------- rows ---------- */
+.row-title {
+  margin: 0 0 0 112px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: rgba(245, 242, 236, 0.55);
+}
+.row-title .chev {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-left: 14px;
+  border-right: 3px solid rgba(245, 242, 236, 0.55);
+  border-bottom: 3px solid rgba(245, 242, 236, 0.55);
+  transform: rotate(45deg);
+  position: relative;
+  top: -5px;
+}
+
+.favorites { margin-top: 44px; }
+.viewport {
+  overflow: hidden;
+  padding: 34px 0 8px 112px; /* room for the focus ring and the scale-up */
+}
+.track {
+  white-space: nowrap;
+  transition: transform 220ms ease-out;
+  will-change: transform;
+}
+
+.more-apps { margin-top: 130px; }
+.grid { padding: 34px 0 0 112px; }
+.grid-row {
+  height: 216px;
+  white-space: nowrap;
+}
+.grid-row .tile { margin-right: 32px; }
+
+/* ---------- tiles ---------- */
+.tile {
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+  margin-right: 30px;
+  transition: transform 140ms ease-out;
+  will-change: transform;
+}
+.tile.fav  { width: 384px; }
+.tile.more { width: 256px; }
+
+.art {
+  position: relative;
+  overflow: hidden;
+  background: #1b1f29;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.art-fav  { width: 384px; height: 216px; border-radius: 18px; }
+.art-more { width: 256px; height: 144px; border-radius: 16px; }
+.art-mini { width: 144px; height: 81px;  border-radius: 12px; }
+
+.art img { position: absolute; }
+.art img.loading { visibility: hidden; }
+.art img.contain {
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  object-fit: contain;
+}
+
+/* bundled logo artwork: logo centred on the brand colour */
+.art.has-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.art img.logo {
+  position: static;
+  height: auto;
+  object-fit: contain;
+}
+
+/* text tiles, for apps without usable artwork */
+.art .letter {
+  position: absolute;
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  box-sizing: border-box;
+  font-weight: 700;
+  color: #fff;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.05;
+}
+.art-fav .letter  { font-size: 46px; }
+.art-more .letter { font-size: 32px; }
+.art-mini .letter { font-size: 18px; }
+
+/* caption under the highlighted tile: name and when it was last opened */
+.caption {
+  margin-top: 16px;
+  height: 34px;
+  font-size: 26px;
+  white-space: nowrap;
+  visibility: hidden;
+}
+.tile.more .caption { margin-top: 14px; height: 28px; font-size: 22px; }
+.caption .name { font-weight: 700; color: #fff; }
+.caption .meta { margin-left: 12px; color: rgba(245, 242, 236, 0.62); }
+
+/* focus: lift, and a white ring with a dark gap (solid shadows only, no blur) */
+.tile.focused { transform: scale(1.1); }
+.tile.focused .art { box-shadow: 0 0 0 3px rgba(7, 8, 12, 0.92), 0 0 0 7px #fff; }
+.tile.focused .caption { visibility: visible; }
+.tile.launching .art { opacity: 0.6; }
+
+/* customize tile */
+.tile.action .art {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.16);
+}
+.tile.action .letter { font-size: 30px; color: rgba(245, 242, 236, 0.85); }
+.tile.action .glyph { margin-right: 12px; font-size: 42px; line-height: 1; }
+.tile.action.focused .art {
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0 0 3px rgba(7, 8, 12, 0.92), 0 0 0 7px #fff;
+}
+
+/* customizing: favorites get an amber outline; the picked-up one lifts */
+.editing .fav:not(.action) .art { box-shadow: 0 0 0 3px rgba(240, 180, 106, 0.7); }
+.editing .fav.focused:not(.action) .art { box-shadow: 0 0 0 3px rgba(7, 8, 12, 0.92), 0 0 0 7px #fff; }
+.tile.moving { transform: scale(1.14) translateY(-14px); }
+.tile.moving .art,
+.editing .tile.moving .art { box-shadow: 0 0 0 3px rgba(7, 8, 12, 0.92), 0 0 0 7px #f0b46a; }
+
+.empty {
+  display: inline-block;
+  padding: 30px 0;
+  font-size: 26px;
+  color: rgba(245, 242, 236, 0.45);
+}
+
+/* ---------- footer: help appears only while customizing ---------- */
+.hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 52px;
+  text-align: center;
+  font-size: 24px;
+  color: rgba(245, 242, 236, 0.8);
+  opacity: 0;
+  transition: opacity 250ms;
+}
+.editing .hint { opacity: 1; }
+.hint .pill {
+  display: inline-block;
+  padding: 14px 28px;
+  border-radius: 40px;
+  background: rgba(10, 12, 18, 0.85);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+.hint b {
+  display: inline-block;
+  padding: 2px 12px;
+  margin-right: 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-weight: 700;
+}
+.hint .sep { margin: 0 20px; opacity: 0.35; }
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 140px;
+  padding: 18px 34px;
+  border-radius: 40px;
+  background: rgba(14, 16, 24, 0.95);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  font-size: 28px;
+  opacity: 0;
+  transform: translate3d(-50%, 20px, 0);
+  transition: opacity 200ms, transform 200ms;
+  will-change: transform, opacity;
+}
+.toast.show { opacity: 1; transform: translate3d(-50%, 0, 0); }

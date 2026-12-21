@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Home</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage">
+    <!-- Two sky layers: the new look is drawn into the hidden one, then faded in. -->
+    <canvas id="sky-a" class="sky" width="160" height="90"></canvas>
+    <canvas id="sky-b" class="sky" width="160" height="90"></canvas>
+    <div class="grain" id="grain"></div>
+
+    <div class="page" id="page">
+      <header class="hero">
+        <div class="hero-top">
+          <div class="hello">
+            <div class="eyebrow" id="eyebrow"></div>
+            <div class="greeting" id="greeting">Welcome home</div>
+            <div class="subline" id="subline"></div>
+            <div class="summary" id="summary"></div>
+          </div>
+          <div class="clock"><span class="time" id="clock-time"></span><span class="ampm" id="clock-ampm"></span></div>
+        </div>
+        <div class="widgets" id="widgets"></div>
+      </header>
+
+      <section class="favorites" id="row-fav">
+        <h2 class="row-title">Favorites</h2>
+        <div class="viewport"><div class="track" id="track-fav"></div></div>
+      </section>
+
+      <section class="more-apps" id="row-more">
+        <h2 class="row-title">More apps <span class="chev"></span></h2>
+        <div class="grid" id="grid-more"></div>
+      </section>
+    </div>
+
+    <footer class="hint" id="hint"></footer>
+    <div class="toast" id="toast"></div>
+  </div>
+  <script src="settings.js"></script>
+  <script src="widgets.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
