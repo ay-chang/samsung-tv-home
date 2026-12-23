@@ -57,7 +57,8 @@ window.HomeWidgets = function (kit) {
     { id: 'week', name: '7-day forecast', about: 'Highs and lows for the week ahead' },
     { id: 'sun', name: 'Sun & moon', about: 'Sunrise, sunset and the moon phase' }
   ];
-  var DEFAULT_CHOICE = ['weather', 'subway', 'scores', 'markets'];
+  // Widgets shown until you pick your own with the Widgets tile (subway is NYC only).
+  var DEFAULT_CHOICE = SET.widgets || ['weather', 'scores', 'markets', 'headlines'];
 
   var root = document.getElementById('widgets');
   var summary = document.getElementById('summary');

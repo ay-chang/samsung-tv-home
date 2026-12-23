@@ -5,6 +5,22 @@ window.HOME_SETTINGS = {
   // Shown in the greeting ("Good evening, Sam"). Leave empty for no name.
   name: '',
 
+  // Widgets shown at first, up to 4, in order. You can change them later with the Widgets
+  // tile on the TV. Choices: weather, week, sun, subway (NYC only), scores, markets, headlines.
+  widgets: ['weather', 'scores', 'markets', 'headlines'],
+
+  // Favorites row on first run: app names as the TV shows them, or app ids. Apps that
+  // aren't installed are skipped. After that, favorites are edited on the TV (Customize).
+  favorites: ['Netflix', 'HBO Max', 'YouTube', 'Prime Video', 'Disney+', 'Hulu', 'Apple TV',
+    'Peacock TV', 'Paramount+', 'Spotify - Music and Podcasts'],
+
+  // Devices plugged into the TV's HDMI ports, each shown as a tile. Samsung doesn't let
+  // apps pick a specific input, so a tile opens the input that was used last.
+  inputs: [],
+
+  // Apps listed first in "More apps", in this order (names or ids). Others follow A to Z.
+  moreAppsFirst: [],
+
   // Weather location. Only these coordinates are sent, to Open-Meteo.
   place: { name: 'Midtown', lat: 40.758, lon: -73.985 },
   celsius: false,

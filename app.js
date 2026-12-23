@@ -7,8 +7,9 @@
 
   /* ---------------- personal settings ---------------- */
 
-  // Your name for the greeting, from settings.js (see settings.example.js).
-  var OWNER_NAME = (window.HOME_SETTINGS || {}).name || '';
+  // Personal choices come from settings.js (see settings.example.js); every one is optional.
+  var SET = window.HOME_SETTINGS || {};
+  var OWNER_NAME = SET.name || '';
 
   // Test builds can switch effects on or off to measure their cost on the TV.
   var FLAGS = window.HOME_FLAGS || {};
@@ -20,8 +21,9 @@
   var ART_KEY = 'home.art.v3';
   var HISTORY_KEY = 'home.history.v1';
   var APPS_CACHE_KEY = 'home.apps.v1';
-  var DEFAULT_FAVORITES = ['netflix', 'hbo max', 'max', 'youtube', 'prime video', 'disney+',
-    'hulu', 'apple tv', 'peacock tv', 'peacock', 'paramount+', 'spotify - music and podcasts', 'spotify'];
+  // Favorites on first run (app names or ids, in order). Later changes are saved on the TV.
+  var DEFAULT_FAVORITES = SET.favorites || ['Netflix', 'HBO Max', 'Max', 'YouTube', 'Prime Video', 'Disney+',
+    'Hulu', 'Apple TV', 'Peacock TV', 'Peacock', 'Paramount+', 'Spotify - Music and Podcasts', 'Spotify'];
 
   // Apps from the Samsung store have ids like "LBUAQX1exg.Hulu". Built-in apps
   // people actually open are listed by id; everything else is a system service.
@@ -79,22 +81,26 @@
     'PvWgqxV3Xa.YouTubeTV':      { file: 'youtubetv.svg',          bg: '#ffffff', w: 0.62, h: 0.30, accent: '#ff0033' }
   };
 
+  // "Disney+" -> "disneyplus": app names reduced to letters and digits, to match logo files.
+  function artName(name) { return String(name || '').toLowerCase().replace(/\+/g, 'plus').replace(/[^a-z0-9]/g, ''); }
+
   // Tiles for HDMI devices. Apps can't pick a specific input on this TV, so these open
   // the TV viewer (org.tizen.tv-viewer), which shows the last input that was used.
   // (Tested: com.samsung.tv.coba.source and org.tizen.SMSourceAPP accept the launch
   // but never come to the front.)
   var SOURCE_APP = 'org.tizen.tv-viewer';
-  var DEVICE_TILES = [{ id: 'source:playstation', name: 'PlayStation', icon: '', source: true }];
+  // settings.inputs: names of devices plugged into the TV, e.g. ['PlayStation']. Each gets a tile.
+  var DEVICE_TILES = (SET.inputs || []).map(function (name) {
+    return { id: 'source:' + artName(name), name: name, icon: '', source: true };
+  });
 
-  // One-time additions to the favorites row (each list applied once, so removing one later sticks).
-  var FAVORITE_ADDITIONS = [
-    { key: 'home.added.2026-12-20', ids: ['mlbtvsamsu.3201603008210', '799qlPniMH.FoxOne', 'rJeHak5zRg.Spotify'] },
-    { key: 'home.added.2026-12-20b', ids: ['source:playstation'] }
-  ];
+  // Apps shown first in "More apps", in this order (names or ids); the rest follow alphabetically.
+  var MORE_APPS_FIRST = SET.moreAppsFirst || [];
 
-  // Apps shown first in "More apps", in this order; the rest follow alphabetically.
-  var MORE_APPS_FIRST = ['8dx8WbsYiL.CNBCRealTime', '0pElqIOcTv.CNN', 'XtU8fQk2gN.ESPN',
-    'gzcc4LRFBF.Peacock', 'UMpFENk5Xv.TNT', '9FhM0cODbY.TikTokTV'];
+  // Does a settings entry (an app id or an app name, any case) mean this app?
+  function isApp(entry, app) {
+    return entry === app.id || String(entry).toLowerCase() === app.name.toLowerCase();
+  }
 
   // Apps whose installed icon is only Tizen's generic placeholder; they get a text tile instead.
   var PLACEHOLDER_ICON = { '9Ur5IzDKqV.TizenYouTube': 1, 'PvWgqxV3Xa.YouTubeTV': 1 };
@@ -227,31 +233,22 @@
     } else {
       // First run: pick well-known streaming apps that are installed.
       var favs = [];
-      DEFAULT_FAVORITES.forEach(function (name) {
+      DEFAULT_FAVORITES.forEach(function (entry) {
         state.apps.forEach(function (a) {
-          if (a.name.toLowerCase() === name && favs.indexOf(a.id) === -1) favs.push(a.id);
+          if (isApp(entry, a) && favs.indexOf(a.id) === -1) favs.push(a.id);
         });
       });
       state.favorites = favs;
     }
-    applyFavoriteAdditions();
-  }
-
-  function applyFavoriteAdditions() {
-    FAVORITE_ADDITIONS.forEach(function (batch) {
-      if (load(batch.key, null) === 1) return;
-      batch.ids.forEach(function (id) {
-        if (findApp(id) && state.favorites.indexOf(id) === -1) state.favorites.push(id);
-      });
-      saveFavorites();
-      save(batch.key, 1);
-    });
   }
 
   function saveFavorites() { save(STORE_KEY, state.favorites); }
 
   function otherApps() {
-    function rank(a) { var i = MORE_APPS_FIRST.indexOf(a.id); return i === -1 ? 999 : i; }
+    function rank(a) {
+      for (var i = 0; i < MORE_APPS_FIRST.length; i++) if (isApp(MORE_APPS_FIRST[i], a)) return i;
+      return 999;
+    }
     return state.apps
       .filter(function (a) { return state.favorites.indexOf(a.id) === -1; })
       .sort(function (a, b) {
@@ -369,13 +366,19 @@
     return PALETTE[h % PALETTE.length];
   }
 
-  // The current HBO Max app has a new id; an app replaced by a newer copy also keeps
-  // its old ids in "also" (see loadApps), so its logo is found through them too.
-  ARTWORK['5b8c3eb16b.BeamCTVDev'] = ARTWORK['cj37Ni3qXM.HBONow'];
+  // The bundled logo for an app: by id, then by an old id it replaced (see "also" in
+  // loadApps), then by name.
   function artworkFor(app) {
     if (ARTWORK[app.id]) return ARTWORK[app.id];
     for (var i = 0; app.also && i < app.also.length; i++) if (ARTWORK[app.also[i]]) return ARTWORK[app.also[i]];
-    return null;
+    // App ids can differ by country or app version, so fall back to the name: the
+    // longest logo file name the app's name starts with ("Peacock TV" -> peacock.svg).
+    var name = artName(app.name), best = null, bestLen = 0;
+    for (var id in ARTWORK) {
+      var base = ARTWORK[id].file.replace(/(-white)?\.svg$/, '');
+      if (name.indexOf(base) === 0 && base.length > bestLen) { best = ARTWORK[id]; bestLen = base.length; }
+    }
+    return best;
   }
 
   // The colour an app's tile makes the screen glow.
