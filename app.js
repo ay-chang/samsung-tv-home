@@ -991,6 +991,7 @@
     DAYS: DAYS, MONTHS: MONTHS, DOT: DOT, rgba: rgba, load: load, save: save,
     relativeTime: relativeTime, toast: toast, onTV: onTV,
     lastKeyAt: function () { return lastKeyAt; },
+    onScreen: function () { return !state.pageY; }, // the widgets scroll away with the page
     // In a desktop browser, data goes through the preview server (sites without CORS headers).
     net: function (url) { return onTV ? url : '/proxy?u=' + encodeURIComponent(url); }
   });

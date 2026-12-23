@@ -155,7 +155,7 @@ Samsung doesn't let any app start at power-on or take over the Home button. This
 - **Animation:** smooth CSS motion, canvases and 3D transforms each become a layer the TU7000 re-combines on every frame. On that TV, 10 smoothly swimming fish took it from 60 to ~30 fps. The aquarium instead:
   - uses images;
   - moves them with 2D transforms in one-pixel steps from a single 8-per-second timer;
-  - pauses while keys are being pressed.
+  - stops while the page is scrolled past it.
 - **Preview first.** Run `python3 preview/server.py 5178` and open http://localhost:5178:
   - Arrow keys, Enter and Backspace act as the remote.
   - `?widgets=a,b` picks widgets.

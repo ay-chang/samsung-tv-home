@@ -222,7 +222,7 @@ window.HomeWidgets = function (kit) {
     if (!box) return;
     // The aquarium is built once and then only animates; redrawing it would restart the fish.
     if (id === 'aquarium') {
-      if (!box.firstChild) { try { window.HomeAquarium.build(box, { lastKeyAt: kit.lastKeyAt }); } catch (e) { status.error = String(e); } }
+      if (!box.firstChild) { try { window.HomeAquarium.build(box, { onScreen: kit.onScreen }); } catch (e) { status.error = String(e); } }
       window.HomeAquarium.update(box);
       return;
     }

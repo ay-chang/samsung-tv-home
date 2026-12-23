@@ -263,12 +263,13 @@ window.HomeAquarium = (function () {
   /* ---------------- motion ----------------
    * Smooth CSS motion costs this TV work on every frame (measured: 10 fish took it from
    * 60 to ~30 fps). Instead everything moves together in one-pixel steps, 8 times a
-   * second, like an old game, and holds still while the remote is being used. */
+   * second, like an old game. That is cheap enough to keep going while the remote is in
+   * use (measured: 5-10 ms per key press). It stops only while the tank is off screen. */
 
   var TICK_MS = 125;
   var tank = null;          // what's swimming: { box, fish: [], bubbles: [], n }
   var timer = null;
-  var keyTime = function () { return 0; };
+  var onScreen = function () { return true; };
 
   var TANK = [
     // kind, count, speed (px/s), depth range (px from top)
@@ -322,8 +323,10 @@ window.HomeAquarium = (function () {
   function tick() {
     if (!tank || !document.body.contains(tank.box)) { stop(); return; }
     var now = Date.now();
-    // Hidden, or the remote is in use: hold still (and don't jump ahead afterwards).
-    if (document.hidden || now - keyTime() < 1500) { tank.last = now; return; }
+    // Scrolled away (after a moment, so the fish still swim while the page slides) or
+    // hidden: hold still, and don't jump ahead afterwards.
+    if (onScreen()) tank.seen = now;
+    if (document.hidden || now - tank.seen > 600) { tank.last = now; return; }
     var dt = Math.min(0.5, (now - (tank.last || now)) / 1000) || TICK_MS / 1000;
     tank.last = now;
     var t = now;
@@ -351,15 +354,15 @@ window.HomeAquarium = (function () {
     return e;
   }
 
-  // opts.lastKeyAt(): when a remote key was last pressed, so the fish hold still meanwhile.
+  // opts.onScreen(): false while the page is scrolled down past the widgets.
   function build(box, opts) {
     var F = window.HOME_FLAGS || {}; // test builds only: switch parts off to measure their cost
-    if (opts && opts.lastKeyAt) keyTime = opts.lastKeyAt;
+    if (opts && opts.onScreen) onScreen = opts.onScreen;
     seed = 20261223;
     box.innerHTML = '';
     var root = el('div', 'aq');
     root.appendChild(toImg(pixelCanvas(AW, AH, drawTank), 'aq-bg'));
-    tank = { box: box, fish: [], bubbles: [], weeds: [], last: 0 };
+    tank = { box: box, fish: [], bubbles: [], weeds: [], last: 0, seen: Date.now() };
 
     // Seaweed, swaying between two frames.
     [[22, 30, '#2fbf71', 1.4], [30, 22, '#239a5a', 1.7], [100, 34, '#2fbf71', 1.5], [108, 24, '#3fd486', 1.9],
