@@ -5,8 +5,9 @@ window.HOME_SETTINGS = {
   // Shown in the greeting ("Good evening, Sam"). Leave empty for no name.
   name: '',
 
-  // Widgets shown at first, up to 4, in order. You can change them later with the Widgets
-  // tile on the TV. Choices: weather, week, sun, subway (NYC only), scores, markets, headlines.
+  // Widgets shown at first, in order: four spaces, and the aquarium takes two. You can change
+  // them later with the Widgets tile on the TV. Choices: weather, week, sun, subway (NYC only),
+  // scores, markets, headlines, aquarium.
   widgets: ['weather', 'scores', 'markets', 'headlines'],
 
   // Favorites row on first run: app names as the TV shows them, or app ids. Apps that

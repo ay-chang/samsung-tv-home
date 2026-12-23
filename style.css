@@ -570,3 +570,20 @@ html, body {
   will-change: transform, opacity;
 }
 .toast.show { opacity: 1; transform: translate3d(-50%, 0, 0); }
+
+/* ---------- aquarium (double width; see aquarium.js) ---------- */
+.widget.w-aquarium { width: 836px; padding: 0; background: #0c2b4a; }
+.aq { position: absolute; left: 0; top: 0; width: 836px; height: 340px; }
+.aq-bg { position: absolute; left: 0; top: 0; width: 836px; height: 340px; }
+.aq-clip { position: absolute; overflow: hidden; }
+.aq-frames { display: block; }
+.aq-fish { position: absolute; left: 0; top: 0; }
+.aq-bubble { position: absolute; left: 0; top: 0; opacity: 0; image-rendering: pixelated; }
+.aq-night {
+  position: absolute; left: 0; top: 0; width: 836px; height: 340px;
+  background: rgba(3, 7, 26, 0.55);
+  opacity: 0;
+  transition: opacity 3s;
+}
+.w-aquarium.night .aq-night { opacity: 1; }
+.aq-label { position: absolute; left: 30px; top: 24px; color: rgba(245, 242, 236, 0.8); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }

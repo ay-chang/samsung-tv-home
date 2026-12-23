@@ -1,5 +1,6 @@
-/* Home widgets: weather, 7-day forecast, sun & moon, subway, scores, markets, headlines.
- * Up to four show at once, picked with the Widgets tile. Each widget's data is fetched
+/* Home widgets: weather, 7-day forecast, sun & moon, subway, scores, markets, headlines,
+ * aquarium. Up to four spaces' worth show at once (the aquarium takes two), picked with
+ * the Widgets tile. Each widget's data is fetched
  * only while it is shown, and widgets are redrawn only during a pause in key presses,
  * because a redraw takes this TV ~10-60 ms.
  * Same rules as app.js: ES2015 without newer syntax, for Chromium 76. */
@@ -7,8 +8,8 @@ window.HomeWidgets = function (kit) {
   'use strict';
 
   var DAYS = kit.DAYS, MONTHS = kit.MONTHS, DOT = kit.DOT, rgba = kit.rgba;
-  var MAX_SHOWN = 4;
-  var CHOICE_KEY = 'home.widgets.v1';
+  var SPACES = 4; // across the top; most widgets take one space, the aquarium two
+  var CHOICE_KEY = 'home.widgets.v2';
 
   /* ---------------- settings ----------------
    * Your own location, stations, teams and symbols go in settings.js (see
@@ -55,7 +56,8 @@ window.HomeWidgets = function (kit) {
     { id: 'markets', name: 'Markets', about: listText(SYMBOLS.map(function (s) { return s[1]; })) },
     { id: 'headlines', name: 'Headlines', about: 'Top stories from The New York Times' },
     { id: 'week', name: '7-day forecast', about: 'Highs and lows for the week ahead' },
-    { id: 'sun', name: 'Sun & moon', about: 'Sunrise, sunset and the moon phase' }
+    { id: 'sun', name: 'Sun & moon', about: 'Sunrise, sunset and the moon phase' },
+    { id: 'aquarium', name: 'Aquarium', about: 'Pixel fish swimming around (double width)', size: 2 }
   ];
   // Widgets shown until you pick your own with the Widgets tile (subway is NYC only).
   var DEFAULT_CHOICE = SET.widgets || ['weather', 'scores', 'markets', 'headlines'];
@@ -65,13 +67,22 @@ window.HomeWidgets = function (kit) {
   var status = window.__homeWidgets = {}; // fetch results and timings, for the test builds
 
   function byId(id) { for (var i = 0; i < CATALOG.length; i++) if (CATALOG[i].id === id) return CATALOG[i]; return null; }
+  function spacesUsed(list) {
+    var n = 0;
+    list.forEach(function (id) { n += byId(id).size || 1; });
+    return n;
+  }
 
   var chosen = (function () {
     // Preview only: ?widgets=week,sun picks widgets from the address bar.
     var q = !kit.onTV && /[?&]widgets=([\w,]+)/.exec(location.search);
     var c = q ? q[1].split(',') : kit.load(CHOICE_KEY, null);
-    if (!Array.isArray(c)) return DEFAULT_CHOICE.slice();
-    return c.filter(function (id) { return byId(id); }).slice(0, MAX_SHOWN);
+    if (!Array.isArray(c)) c = DEFAULT_CHOICE;
+    var out = [];
+    c.forEach(function (id) {
+      if (byId(id) && out.indexOf(id) === -1 && spacesUsed(out.concat(id)) <= SPACES) out.push(id);
+    });
+    return out;
   })();
 
   /* ---------------- small helpers ---------------- */
@@ -209,6 +220,12 @@ window.HomeWidgets = function (kit) {
   function renderOne(id) {
     var box = document.getElementById('w-' + id);
     if (!box) return;
+    // The aquarium is built once and then only animates; redrawing it would restart the fish.
+    if (id === 'aquarium') {
+      if (!box.firstChild) { try { window.HomeAquarium.build(box, { lastKeyAt: kit.lastKeyAt }); } catch (e) { status.error = String(e); } }
+      window.HomeAquarium.update(box);
+      return;
+    }
     try { box.innerHTML = RENDER[id](); } catch (e) { box.innerHTML = label(byId(id).name) + emptyNote('Something went wrong here.'); status.error = String(e); }
   }
 
@@ -864,7 +881,7 @@ window.HomeWidgets = function (kit) {
 
   function drawPicker() {
     var order = pickerOrder(), html = '<div class="panel"><div class="p-title">Widgets</div>' +
-      '<div class="p-sub">Choose up to ' + MAX_SHOWN + '. They show across the top in this order.</div><div class="p-list">';
+      '<div class="p-sub">Four spaces across the top, in this order. The aquarium takes two.</div><div class="p-list">';
     order.forEach(function (id, i) {
       var c = byId(id), on = chosen.indexOf(id);
       html += '<div class="p-row' + (i === picker.row ? ' focused' : '') + (on !== -1 ? ' on' : '') + '">' +
@@ -904,7 +921,7 @@ window.HomeWidgets = function (kit) {
     else if (k === KEY.DOWN) picker.row = Math.min(order.length - 1, picker.row + 1);
     else if (k === KEY.ENTER) {
       if (at !== -1) chosen.splice(at, 1);
-      else if (chosen.length >= MAX_SHOWN) { kit.toast('Four widgets fit. Turn one off first.'); return; }
+      else if (spacesUsed(chosen.concat(id)) > SPACES) { kit.toast('Not enough room. Turn one off first.'); return; }
       else chosen.push(id);
       picker.row = pickerOrder().indexOf(id);
     } else if ((k === KEY.LEFT || k === KEY.RIGHT) && at !== -1) {

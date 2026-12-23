@@ -5,13 +5,14 @@ Home is a home screen you install on your own Samsung TV. It shows a greeting, a
 ## Features
 
 - **Favorites and app launcher.** Your apps get sharp logos. You can reorder favorites or move apps in and out of them with the remote. Optional tiles for HDMI devices, like a game console, open the TV's input.
-- **Widgets.** Pick up to four with the **Widgets** tile:
+- **Widgets.** Pick them with the **Widgets** tile. Four spaces fit across the top, and the aquarium takes two:
   - **Weather:** now and the next few hours ([Open-Meteo](https://open-meteo.com)).
   - **7-day forecast** and **Sun & moon.**
   - **Subway:** live NYC subway arrivals for your stations (MTA's live feeds). NYC only.
   - **Scores:** your teams' live, finished and upcoming games (ESPN).
   - **Markets:** indexes, stocks or crypto with today's chart (Yahoo Finance).
   - **Headlines:** top stories from The New York Times.
+  - **Aquarium:** a double-width pixel-art fish tank. The fish move in one-pixel steps eight times a second and hold still while you use the remote, so the TV stays fast. The lights dim at night.
 - **Made for a budget TV.** It was built and measured on a 2020 Samsung TU7000. Key presses take about 40 ms at 60 fps. Widgets only redraw when you pause on the remote.
 
 None of the data sources need an account or an API key.
