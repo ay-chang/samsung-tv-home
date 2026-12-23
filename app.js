@@ -31,7 +31,8 @@
     'com.samsung.tv.gallery': 1, 'com.samsung.tv.knox-browser': 1
   };
   var HIDE_NAME = /(promotion|e-manual|security center|service)/i;
-  var HIDE_ID = /(dev|dummy|test)$/i;
+  // Not "dev": the current HBO Max app's id is 5b8c3eb16b.BeamCTVDev.
+  var HIDE_ID = /(dummy|test)$/i;
 
   var TILE = { fav: { w: 384, h: 216 }, more: { w: 256, h: 144 }, mini: { w: 144, h: 81 } };
   var GRID_COLUMNS = 6;
@@ -177,14 +178,25 @@
   function loadApps(done) {
     if (!onTV) { done((window.SAMPLE_APPS || []).filter(isUserApp)); return; }
     tizen.application.getAppsInfo(function (list) {
-      var seenName = {};
+      // When two apps share a name (an old app left behind after a new version was
+      // released, like HBO Max), keep the one installed most recently. The other's id
+      // is kept in "also" so favorites saved with it still find the app.
+      var byName = {};
       var apps = [];
       list.forEach(function (a) {
         if (!a.show || !isUserApp(a)) return;
         var key = (a.name || a.id).toLowerCase();
-        if (seenName[key]) return;
-        seenName[key] = true;
-        apps.push({ id: a.id, name: a.name || a.id, icon: a.iconPath || '' });
+        var when = a.installDate ? a.installDate.getTime() : 0;
+        var app = { id: a.id, name: a.name || a.id, icon: a.iconPath || '', also: [], when: when };
+        var prev = byName[key];
+        if (!prev) { byName[key] = app; apps.push(app); return; }
+        if (when > prev.when) {
+          app.also = prev.also.concat(prev.id);
+          apps[apps.indexOf(prev)] = app;
+          byName[key] = app;
+        } else {
+          prev.also.push(a.id);
+        }
       });
       done(apps);
     }, function () {
@@ -195,13 +207,23 @@
 
   function findApp(id) {
     for (var i = 0; i < state.apps.length; i++) if (state.apps[i].id === id) return state.apps[i];
+    for (i = 0; i < state.apps.length; i++) {
+      if (state.apps[i].also && state.apps[i].also.indexOf(id) !== -1) return state.apps[i];
+    }
     return null;
   }
 
   function loadFavorites() {
     var stored = load(STORE_KEY, null);
     if (Array.isArray(stored)) {
-      state.favorites = stored.filter(function (id) { return !!findApp(id); });
+      // Saved ids are mapped to the current app (see "also" in loadApps).
+      var favs = [];
+      stored.forEach(function (id) {
+        var app = findApp(id);
+        if (app && favs.indexOf(app.id) === -1) favs.push(app.id);
+      });
+      state.favorites = favs;
+      if (favs.join('|') !== stored.join('|')) saveFavorites();
     } else {
       // First run: pick well-known streaming apps that are installed.
       var favs = [];
@@ -762,6 +784,8 @@
     col = Math.max(0, Math.min(col, tiles.length - 1));
 
     if (state.focused) state.focused.classList.remove('focused');
+    if (state.rows[state.row] && state.row !== row) spreadAround(state.rows[state.row], -1);
+    spreadAround(tiles, col);
     state.row = row;
     state.col = col;
     if (row === 0) state.favCol = col;
@@ -771,6 +795,17 @@
     if (row === 0) scrollFavorites(tile);
     scrollPage(row, tile);
     glowForTile(tile, row);
+  }
+
+  // Move the tiles on each side of the highlighted one a little further away, so the
+  // enlarged tile has room. col -1 puts every tile in the row back.
+  function spreadAround(tiles, col) {
+    for (var i = 0; i < tiles.length; i++) {
+      var cl = tiles[i].classList;
+      if (col >= 0 && i < col) { cl.add('pre'); cl.remove('post'); }
+      else if (col >= 0 && i > col) { cl.add('post'); cl.remove('pre'); }
+      else { cl.remove('pre'); cl.remove('post'); }
+    }
   }
 
   // Slide the favorites row sideways to keep the highlighted tile in view.

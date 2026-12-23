@@ -418,8 +418,8 @@ html, body {
   position: relative;
   display: inline-block;
   vertical-align: top;
-  margin-right: 30px;
-  transition: transform 140ms ease-out;
+  margin-right: 36px;
+  transition: transform 160ms ease-out;
   will-change: transform;
 }
 .tile.fav  { width: 384px; }
@@ -489,6 +489,11 @@ html, body {
 
 /* focus: lift, and a white ring with a dark gap (solid shadows only, no blur) */
 .tile.focused { transform: scale(1.1); }
+/* Tiles beside the highlighted one move out of the way of its scale-up and ring. */
+.tile.fav.pre   { transform: translateX(-22px); }
+.tile.fav.post  { transform: translateX(22px); }
+.tile.more.pre  { transform: translateX(-14px); }
+.tile.more.post { transform: translateX(14px); }
 .tile.focused .art { box-shadow: 0 0 0 3px rgba(7, 8, 12, 0.92), 0 0 0 7px #fff; }
 .tile.focused .caption { visibility: visible; }
 .tile.launching .art { opacity: 0.6; }
