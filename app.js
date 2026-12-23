@@ -369,10 +369,19 @@
     return PALETTE[h % PALETTE.length];
   }
 
+  // The current HBO Max app has a new id; an app replaced by a newer copy also keeps
+  // its old ids in "also" (see loadApps), so its logo is found through them too.
+  ARTWORK['5b8c3eb16b.BeamCTVDev'] = ARTWORK['cj37Ni3qXM.HBONow'];
+  function artworkFor(app) {
+    if (ARTWORK[app.id]) return ARTWORK[app.id];
+    for (var i = 0; app.also && i < app.also.length; i++) if (ARTWORK[app.also[i]]) return ARTWORK[app.also[i]];
+    return null;
+  }
+
   // The colour an app's tile makes the screen glow.
   function accentFor(app) {
     if (!app) return null;
-    var art = ARTWORK[app.id];
+    var art = artworkFor(app);
     if (art && art.accent) return hexToRgb(art.accent);
     var a = app.icon ? artCache[app.icon] : null;
     if (a && a.accent) return a.accent;
@@ -465,7 +474,7 @@
     }
     art.appendChild(letter);
 
-    var artwork = app ? ARTWORK[app.id] : null;
+    var artwork = app ? artworkFor(app) : null;
     if (artwork) {
       var t = TILE[size];
       var logo = document.createElement('img');
