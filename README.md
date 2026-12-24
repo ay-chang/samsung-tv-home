@@ -5,7 +5,7 @@ Home is a home screen you install on your own Samsung TV. It shows a greeting, a
 ## Features
 
 - **Favorites and app launcher.** Your apps get sharp logos. You can reorder favorites or move apps in and out of them with the remote. Optional tiles for HDMI devices, like a game console, open the TV's input.
-- **Widgets.** Pick them with the **Widgets** tile. Four spaces fit across the top, and the aquarium and city street take two each:
+- **Widgets.** Pick them with the **Widgets** tile. Four spaces fit across the top, the aquarium and city street take two each, and the subway platform takes three:
   - **Weather:** now and the next few hours ([Open-Meteo](https://open-meteo.com)).
   - **7-day forecast** and **Sun & moon.**
   - **Subway:** live NYC subway arrivals for your stations (MTA's live feeds). NYC only.
@@ -14,6 +14,7 @@ Home is a home screen you install on your own Samsung TV. It shows a greeting, a
   - **Headlines:** top stories from The New York Times.
   - **Aquarium:** a double-width pixel-art fish tank. The fish move in one-pixel steps eight times a second, so the TV stays fast. The lights dim at night.
   - **City street:** a double-width pixel-art block of prewar apartment houses and brownstones. Its light follows the real sun at your weather location, from dawn to night. Neighbors turn their lights on and off, trees change with the seasons, and the moon has its real phase. Set the street sign in `settings.js`, or have an agent draw your own block from photos (see [AGENTS.md](AGENTS.md#your-own-block)); it stays private on your computer.
+  - **Subway platform:** a triple-width pixel-art station with a live arrivals board. A train pulls in when a real one is due at your station, and riders get on and off. NYC only.
 - **Presets.** Save the whole layout (widgets and favorites) under a name and switch between layouts in a few presses.
 - **Made for a budget TV.** It was built and measured on a 2020 Samsung TU7000. Key presses take about 40 ms at 60 fps. Widgets only redraw when you pause on the remote.
 
@@ -86,7 +87,7 @@ Then open http://localhost:5178. The preview uses a demo app list (`preview/demo
 | `app.js` | App list, favorites, remote navigation, clock |
 | `widgets.js` | Widgets, their data sources and the widget picker |
 | `presets.js` | Saved layouts and the panel that switches them |
-| `aquarium.js`, `street.js`, `pixels.js` | The animated scenes and their shared pixel-art helpers |
+| `aquarium.js`, `street.js`, `platform.js`, `pixels.js` | The animated scenes and their shared pixel-art helpers |
 | `settings.example.js` | Personal settings template |
 | `AGENTS.md`, `CLAUDE.md` | Step-by-step setup and coding notes for AI agents |
 | `tools/find_tv.py` | Finds Samsung TVs on your network and checks developer mode |

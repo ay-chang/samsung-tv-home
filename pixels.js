@@ -1,4 +1,4 @@
-/* Shared pixel-art helpers for the animated scenes (aquarium.js, street.js).
+/* Shared pixel-art helpers for the animated scenes (aquarium.js, street.js, platform.js).
  * Same rules as app.js: ES2015 without newer syntax, for Chromium 76. */
 window.HomePixels = (function () {
   'use strict';
@@ -66,6 +66,36 @@ window.HomePixels = (function () {
     return e;
   }
 
-  return { PX: PX, rgb: rgb, mix: mix, lighten: lighten, darken: darken, dither: dither,
+  /* A moving picture: a box with an image that may hold two frames side by side. */
+
+  function mover(root, kind, canvas, w, twoFrames, z) {
+    var box = el('div', '', 'position:absolute;left:0;top:0;display:none;overflow:hidden;z-index:' + z + ';width:' + w + 'px;height:' + canvas.height + 'px');
+    var img = toImg(canvas);
+    box.appendChild(img); root.appendChild(box);
+    return { kind: kind, box: box, img: img, w: w, h: canvas.height, x: 0, y: 0, dir: 1, on: false, f: 0, two: twoFrames };
+  }
+
+  // Swap a picture without a blank moment: only once the new one is decoded.
+  function swap(img, canvas) {
+    canvas.toBlob(function (blob) { // encodes in the background, unlike toDataURL
+      var url = URL.createObjectURL(blob), next = new Image();
+      next.onload = function () {
+        if (/^blob:/.test(img.src)) URL.revokeObjectURL(img.src);
+        img.src = url;
+      };
+      next.src = url;
+    });
+  }
+
+  function place(m) {
+    var tr = 'translate(' + Math.round(m.x / PX) * PX + 'px,' + Math.round(m.y / PX) * PX + 'px)' + (m.dir < 0 ? ' scaleX(-1)' : '');
+    if (tr !== m.tr) { m.box.style.transform = tr; m.tr = tr; }
+  }
+  function frame(m, f) {
+    if (f !== m.f) { m.img.style.transform = f ? 'translateX(-50%)' : 'none'; m.f = f; }
+  }
+  function show(m, on) { if (on !== m.on) { m.box.style.display = on ? 'block' : 'none'; m.on = on; } }
+
+  return { PX: PX, place: place, frame: frame, show: show, mover: mover, swap: swap, rgb: rgb, mix: mix, lighten: lighten, darken: darken, dither: dither,
     pixelCanvas: pixelCanvas, toImg: toImg, el: el };
 })();

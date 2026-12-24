@@ -756,6 +756,7 @@
     // More apps: a grid, GRID_COLUMNS across.
     var gridFrag = document.createDocumentFragment();
     var others = otherApps();
+    document.getElementById('more-count').textContent = others.length || '';
     for (var i = 0; i < others.length; i += GRID_COLUMNS) {
       var rowEl = document.createElement('div');
       rowEl.className = 'grid-row';

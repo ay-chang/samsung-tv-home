@@ -5,9 +5,9 @@ window.HOME_SETTINGS = {
   // Shown in the greeting ("Good evening, Sam"). Leave empty for no name.
   name: '',
 
-  // Widgets shown at first, in order: four spaces, and aquarium and street take two. You can change
+  // Widgets shown at first, in order: four spaces, aquarium and street take two, platform three. You can change
   // them later with the Widgets tile on the TV. Choices: weather, week, sun, subway (NYC only),
-  // scores, markets, headlines, aquarium, street.
+  // scores, markets, headlines, aquarium, street, platform (NYC only).
   widgets: ['weather', 'scores', 'markets', 'headlines'],
 
   // Name on the green sign in the street widget (letters, digits and spaces; about 9 fit).

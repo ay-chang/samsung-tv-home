@@ -29,13 +29,25 @@ window.HomePresets = function (kit) {
 
   // First run: the layout on screen becomes the first preset, plus any listed in settings.js.
   function ready() {
-    if (data) return;
-    var now = kit.current(), extra = kit.settings || [], first = extra.filter(function (p) { return p.current; })[0];
-    data = { list: [copy(now, first ? first.name : 'Everyday')], active: 0, unsaved: null };
-    extra.forEach(function (p) {
-      if (p.current || !p.name || data.list.length >= MAX) return;
+    var now = kit.current(), extra = kit.settings || [];
+    function add(p) {
+      if (p.current || !p.name || data.list.length >= MAX || nameTaken(p.name, -1)) return;
       data.list.push(copy(kit.resolve({ widgets: p.widgets || now.widgets, favorites: p.favorites || now.favorites }), p.name));
-    });
+    }
+    if (data) {
+      // Presets added to settings.js since: offered once, so a deleted one stays deleted.
+      var offered = data.offered || data.list.map(function (p) { return p.name; });
+      var fresh = extra.filter(function (p) { return offered.indexOf(p.name) === -1; });
+      if (!fresh.length && data.offered) return;
+      fresh.forEach(add);
+      data.offered = offered.concat(fresh.map(function (p) { return p.name; }));
+      keep();
+      return;
+    }
+    var first = extra.filter(function (p) { return p.current; })[0];
+    data = { list: [copy(now, first ? first.name : 'Everyday')], active: 0, unsaved: null };
+    extra.forEach(add);
+    data.offered = extra.map(function (p) { return p.name; });
     keep();
   }
 

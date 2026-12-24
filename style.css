@@ -390,8 +390,8 @@ html, body {
   width: 11px;
   height: 11px;
   margin-left: 14px;
-  border-right: 3px solid rgba(245, 242, 236, 0.55);
-  border-bottom: 3px solid rgba(245, 242, 236, 0.55);
+  border-right: 3px solid rgba(245, 242, 236, 0.9);
+  border-bottom: 3px solid rgba(245, 242, 236, 0.9);
   transform: rotate(45deg);
   position: relative;
   top: -5px;
@@ -408,8 +408,10 @@ html, body {
   will-change: transform;
 }
 
-.more-apps { margin-top: 130px; }
-.grid { padding: 34px 0 0 112px; }
+.more-apps { margin-top: 24px; } /* close enough that the first row peeks in at the bottom */
+.more-apps .row-title { color: rgba(245, 242, 236, 0.85); }
+.more-apps .count { margin-left: 12px; letter-spacing: 0; font-weight: 400; color: rgba(245, 242, 236, 0.55); }
+.grid { padding: 26px 0 0 112px; }
 .grid-row {
   height: 216px;
   white-space: nowrap;
@@ -573,6 +575,12 @@ html, body {
   will-change: transform, opacity;
 }
 .toast.show { opacity: 1; transform: translate3d(-50%, 0, 0); }
+
+/* ---------- subway platform (triple width; see platform.js) ---------- */
+.widget.w-platform { width: 1266px; padding: 0; background: #17181c; }
+.pf { position: absolute; left: 0; top: 0; width: 1266px; height: 340px; }
+.pf img { position: absolute; left: 0; top: 0; }
+.pf-door { position: absolute; background: #ffe9b0; box-shadow: inset 0 0 0 4px #5b626b; }
 
 /* ---------- street (double width; see street.js) ---------- */
 .widget.w-street { width: 836px; padding: 0; background: #0b1030; }

@@ -59,10 +59,11 @@ window.HomeWidgets = function (kit) {
     { id: 'week', name: '7-day forecast', about: 'Highs and lows for the week ahead' },
     { id: 'sun', name: 'Sun & moon', about: 'Sunrise, sunset and the moon phase' },
     { id: 'aquarium', name: 'Aquarium', about: 'Pixel fish swimming around (double width)', size: 2 },
-    { id: 'street', name: 'City street', about: 'A prewar block under the real sun and moon (double width)', size: 2 }
+    { id: 'street', name: 'City street', about: 'A prewar block under the real sun and moon (double width)', size: 2 },
+    { id: 'platform', name: 'Subway platform', about: 'Trains pull in when real ones are due (triple width, NYC)', size: 3 }
   ];
   // Animated scenes: built once, then they run themselves (see aquarium.js and street.js).
-  var SCENES = { aquarium: window.HomeAquarium, street: window.HomeStreet };
+  var SCENES = { aquarium: window.HomeAquarium, street: window.HomeStreet, platform: window.HomePlatform };
   // Widgets shown until you pick your own with the Widgets tile (subway is NYC only).
   var DEFAULT_CHOICE = SET.widgets || ['weather', 'scores', 'markets', 'headlines'];
 
@@ -241,7 +242,8 @@ window.HomeWidgets = function (kit) {
     if (SCENES[id]) {
       try {
         var t0 = performance.now(), fresh = !box.firstChild;
-        if (fresh) SCENES[id].build(box, { onScreen: kit.onScreen, whenIdle: whenIdle, place: PLACE, sign: SET.street, at: previewTime });
+        if (fresh) SCENES[id].build(box, { onScreen: kit.onScreen, whenIdle: whenIdle, place: PLACE, sign: SET.street, at: previewTime, trains: upcomingTrains, colors: ROUTE_COLORS,
+          station: SUBWAY.stations[0].name.split('·')[0].trim(), routes: subwayRoutes });
         if (fresh) status[id + 'BuildMs'] = Math.round(performance.now() - t0);
         SCENES[id].update(box);
       } catch (e) { status.error = String(e); }
@@ -615,26 +617,28 @@ window.HomeWidgets = function (kit) {
       }
       return r;
     }
-    function trip(end) { // TripDescriptor: route_id 5
-      var route = '';
+    function trip(end) { // TripDescriptor: trip_id 1, route_id 5
+      var route = '', from = 0, to = 0;
       while (pos < end) {
         var k = varint(), f = k >> 3, wt = k & 7;
-        if (wt === 2) { var len = varint(), e = pos + len; if (f === 5) route = text(e); pos = e; } else skip(wt);
+        if (wt === 2) { var len = varint(), e = pos + len; if (f === 5) route = text(e); else if (f === 1) { from = pos; to = e; } pos = e; } else skip(wt);
       }
-      return route;
+      return { route: route, from: from, to: to };
     }
     function tripUpdate(end) { // trip 1, stop_time_update 2
-      var route = '', hits = [], next = 0, n = 0;
+      var who = {}, hits = [], next = 0, n = 0;
       while (pos < end) {
         var k = varint(), f = k >> 3, wt = k & 7;
         if (wt === 2) {
           var len = varint(), e = pos + len;
-          if (f === 1) route = trip(e);
+          if (f === 1) who = trip(e);
           else if (f === 2) { var st = stopTime(e); if (!next) next = st.leaves || st.t; if (st.stop && st.t) { st.hops = n; hits.push(st); } n++; }
           pos = e;
         } else skip(wt);
       }
-      hits.forEach(function (h) { out[h.stop].push({ route: route, t: h.t * 1000, lead: Math.max(0, h.t - next) * 1000, hops: h.hops }); });
+      if (!hits.length) return;
+      var id = String.fromCharCode.apply(null, b.subarray(who.from, who.to));
+      hits.forEach(function (h) { out[h.stop].push({ route: who.route, id: id, t: h.t * 1000, lead: Math.max(0, h.t - next) * 1000, hops: h.hops }); });
     }
     while (pos < b.length) { // FeedMessage: entity 2 -> FeedEntity: trip_update 3
       var k = varint(), wt = k & 7;
@@ -651,7 +655,7 @@ window.HomeWidgets = function (kit) {
   }
 
   source('subway', {
-    users: ['subway'],
+    users: ['subway', 'platform'],
     every: function () { return 30000; }, // the MTA updates its feeds about this often
     fetch: function (done) {
       var feeds = [];
@@ -683,6 +687,19 @@ window.HomeWidgets = function (kit) {
     var leaves = a.t - a.lead, ride = firstRide && a.hops === 1 ? firstRide * 1000 : a.lead;
     if (now - leaves > 10 * 60000) return 0;
     return Math.max(leaves, now) + ride;
+  }
+
+  // Every train due at your stations, soonest first: [{ id, route, due }].
+  function upcomingTrains() {
+    var d = SOURCES.subway.data, now = Date.now(), out = [];
+    if (!d || now - d.at > 20 * 60000) return out;
+    SUBWAY.stations.forEach(function (s) {
+      (d.arrivals[s.stop] || []).forEach(function (a) {
+        var route = a.route.replace(/X$/, ''), due = s.routes.indexOf(route) === -1 ? 0 : dueAt(a, now, now - d.at < 2 * 60000, s.firstRide);
+        if (due) out.push({ id: s.stop + (a.id || a.route + Math.round(a.t / 120000)), route: route, due: due });
+      });
+    });
+    return out.sort(function (x, y) { return x.due - y.due; });
   }
 
   function bullet(route) {
@@ -919,7 +936,7 @@ window.HomeWidgets = function (kit) {
 
   function drawPicker() {
     var order = pickerOrder(), html = '<div class="panel"><div class="p-title">Widgets</div>' +
-      '<div class="p-sub">Four spaces across the top, in this order. The aquarium and the street take two.</div><div class="p-list">';
+      '<div class="p-sub">Four spaces across the top, in this order. Scenes take two or three.</div><div class="p-list">';
     order.forEach(function (id, i) {
       var c = byId(id), on = chosen.indexOf(id);
       html += '<div class="p-row' + (i === picker.row ? ' focused' : '') + (on !== -1 ? ' on' : '') + '">' +

@@ -16,6 +16,7 @@ window.HomeStreet = (function () {
   var P = window.HomePixels, PX = P.PX;
   var rgb = P.rgb, mix = P.mix, lighten = P.lighten, darken = P.darken;
   var pixelCanvas = P.pixelCanvas, toImg = P.toImg, el = P.el;
+  var place = P.place, frame = P.frame, show = P.show, mover = P.mover, swap = P.swap;
 
   var AW = 209, AH = 85;        // scene size in art pixels
   var WALK = 66, ROAD = 73;     // first rows of the sidewalk and the road
@@ -124,7 +125,7 @@ window.HomeStreet = (function () {
 
   // 3x5 letters, one digit per row (4 = left dot, 2 = middle, 1 = right).
   var FONT = { A: '25755', B: '65656', C: '34443', D: '65556', E: '74647', F: '74644', G: '34553', H: '55755',
-    I: '72227', J: '11152', K: '55655', L: '44447', M: '57755', N: '65555', O: '25552', P: '65644', Q: '25563',
+    I: '72227', J: '11152', K: '55655', L: '44447', M: '57755', N: '75555', O: '25552', P: '65644', Q: '25573',
     R: '65655', S: '34216', T: '72222', U: '55557', V: '55552', W: '55775', X: '55255', Y: '55222', Z: '71247',
     0: '75557', 1: '26227', 2: '71747', 3: '71717', 4: '55711', 5: '74717', 6: '74757', 7: '71122', 8: '75757', 9: '75717' };
 
@@ -647,15 +648,6 @@ window.HomeStreet = (function () {
   var scene = null, timer = null, now = function () { return Date.now(); };
   var opts = {};
 
-  function place(m) {
-    var tr = 'translate(' + Math.round(m.x / PX) * PX + 'px,' + Math.round(m.y / PX) * PX + 'px)' + (m.dir < 0 ? ' scaleX(-1)' : '');
-    if (tr !== m.tr) { m.box.style.transform = tr; m.tr = tr; }
-  }
-  function frame(m, f) {
-    if (f !== m.f) { m.img.style.transform = f ? 'translateX(-50%)' : 'none'; m.f = f; }
-  }
-  function show(m, on) { if (on !== m.on) { m.box.style.display = on ? 'block' : 'none'; m.on = on; } }
-
   // How busy the block is at this hour, 0 to 1.
   function busy(h) { return h < 5.5 ? 0.15 : h < 7 ? 0.45 : h < 20 ? 1 : h < 23 ? 0.65 : 0.35; }
 
@@ -731,25 +723,6 @@ window.HomeStreet = (function () {
 
   /* ---------------- building and relighting ---------------- */
 
-  function mover(root, kind, canvas, w, twoFrames, z) {
-    var box = el('div', '', 'position:absolute;left:0;top:0;display:none;overflow:hidden;z-index:' + z + ';width:' + w + 'px;height:' + canvas.height + 'px');
-    var img = toImg(canvas);
-    box.appendChild(img); root.appendChild(box);
-    return { kind: kind, box: box, img: img, w: w, h: canvas.height, x: 0, y: 0, dir: 1, on: false, f: 0, two: twoFrames };
-  }
-
-  // Swap a picture without a blank moment: only once the new one is decoded.
-  function swap(img, canvas) {
-    canvas.toBlob(function (blob) { // encodes in the background, unlike toDataURL
-      var url = URL.createObjectURL(blob), next = new Image();
-      next.onload = function () {
-        if (/^blob:/.test(img.src)) URL.revokeObjectURL(img.src);
-        img.src = url;
-      };
-      next.src = url;
-    });
-  }
-
   function build(box, o) {
     opts = o || {};
     var at = opts.at || (window.HOME_FLAGS || {}).streetAt; // preview and test builds: a fixed time of day
@@ -817,5 +790,6 @@ window.HomeStreet = (function () {
     return ms;
   }
 
-  return { build: build, update: update, relight: relight, sunAt: sunAt };
+  return { build: build, update: update, relight: relight, sunAt: sunAt,
+    people: { kinds: WALKERS, draw: walkerCanvas }, letters: FONT }; // also used by platform.js
 })();
