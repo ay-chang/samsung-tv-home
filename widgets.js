@@ -77,6 +77,15 @@ window.HomeWidgets = function (kit) {
     return n;
   }
 
+  // Known widgets only, each once, as many as there is room for.
+  function fit(list) {
+    var out = [];
+    list.forEach(function (id) {
+      if (byId(id) && out.indexOf(id) === -1 && spacesUsed(out.concat(id)) <= SPACES) out.push(id);
+    });
+    return out;
+  }
+
   var chosen = (function () {
     // Preview only: ?widgets=week,sun picks widgets from the address bar.
     var q = !kit.onTV && /[?&]widgets=([\w,]+)/.exec(location.search);
@@ -84,12 +93,7 @@ window.HomeWidgets = function (kit) {
     // A new widgets list in settings.js wins over an older choice made on the TV.
     var setting = DEFAULT_CHOICE.join();
     if (!q && kit.load(SETTING_KEY, null) !== setting) { c = null; kit.save(CHOICE_KEY, null); kit.save(SETTING_KEY, setting); }
-    if (!Array.isArray(c)) c = DEFAULT_CHOICE;
-    var out = [];
-    c.forEach(function (id) {
-      if (byId(id) && out.indexOf(id) === -1 && spacesUsed(out.concat(id)) <= SPACES) out.push(id);
-    });
-    return out;
+    return fit(Array.isArray(c) ? c : DEFAULT_CHOICE);
   })();
 
   // Preview only: ?at=2026-12-23T17:30 shows the street scene at that time.
@@ -995,6 +999,17 @@ window.HomeWidgets = function (kit) {
   return {
     start: start, minute: minute, wake: wake,
     openPicker: openPicker, pickerKey: pickerKey,
+    chosen: function () { return chosen.slice(); },
+    fit: fit,
+    nameOf: function (id) { return (byId(id) || {}).name || id; },
+    choose: function (list) { // show these widgets instead (presets)
+      list = fit(list);
+      if (list.join() === chosen.join()) return;
+      chosen = list;
+      kit.save(CHOICE_KEY, chosen);
+      layout();
+      Object.keys(SOURCES).forEach(function (k) { refreshSource(SOURCES[k]); });
+    },
     pickerOpen: function () { return picker.open; },
     renderNow: function () { var t0 = performance.now(); layout(); return Math.round(performance.now() - t0); }
   };

@@ -14,6 +14,7 @@ Home is a home screen you install on your own Samsung TV. It shows a greeting, a
   - **Headlines:** top stories from The New York Times.
   - **Aquarium:** a double-width pixel-art fish tank. The fish move in one-pixel steps eight times a second, so the TV stays fast. The lights dim at night.
   - **City street:** a double-width pixel-art block of prewar apartment houses and brownstones. Its light follows the real sun at your weather location, from dawn to night. Neighbors turn their lights on and off, trees change with the seasons, and the moon has its real phase. Set the street sign in `settings.js`, or have an agent draw your own block from photos (see [AGENTS.md](AGENTS.md#your-own-block)); it stays private on your computer.
+- **Presets.** Save the whole layout (widgets and favorites) under a name and switch between layouts in a few presses.
 - **Made for a budget TV.** It was built and measured on a 2020 Samsung TU7000. Key presses take about 40 ms at 60 fps. Widgets only redraw when you pause on the remote.
 
 None of the data sources need an account or an API key.
@@ -66,6 +67,7 @@ Samsung doesn't let apps replace the real home screen, but this gets close:
 
 - **Arrows** move between tiles, and **OK** opens an app.
 - **Widgets tile:** choose widgets with **OK**, reorder them with **← →**, and save with **Back**.
+- **Presets:** press **↑** from Favorites, or open the **Presets** tile. **OK** switches, **→** renames, updates or deletes a preset, and **+ Save this layout** makes a new one.
 - **Customize tile:** add, move or remove favorites.
 
 ## Preview in a browser
@@ -83,6 +85,7 @@ Then open http://localhost:5178. The preview uses a demo app list (`preview/demo
 | `index.html`, `style.css` | Page layout and look (1920×1080) |
 | `app.js` | App list, favorites, remote navigation, clock |
 | `widgets.js` | Widgets, their data sources and the widget picker |
+| `presets.js` | Saved layouts and the panel that switches them |
 | `aquarium.js`, `street.js`, `pixels.js` | The animated scenes and their shared pixel-art helpers |
 | `settings.example.js` | Personal settings template |
 | `AGENTS.md`, `CLAUDE.md` | Step-by-step setup and coding notes for AI agents |

@@ -688,6 +688,10 @@
           glyph.innerHTML = '<svg width="30" height="30" viewBox="0 0 30 30" fill="currentColor">' +
             '<rect x="0" y="0" width="13" height="13" rx="3"/><rect x="17" y="0" width="13" height="13" rx="3"/>' +
             '<rect x="0" y="17" width="13" height="13" rx="3"/><rect x="17" y="17" width="13" height="13" rx="3"/></svg>';
+        } else if (text === 'Presets') {
+          glyph.className = 'glyph squares';
+          glyph.innerHTML = '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3">' +
+            '<rect x="1.5" y="9.5" width="19" height="19" rx="4"/><path d="M9.5 5.5a4 4 0 0 1 4-4h11a4 4 0 0 1 4 4v11a4 4 0 0 1-4 4"/></svg>';
         } else {
           glyph.className = 'glyph';
           glyph.textContent = '+';
@@ -740,10 +744,12 @@
     favFrag.appendChild(action);
     state.rows[0].push(action);
     if (!state.editing) {
-      var pick = makeTile('action', 'fav', null, 'Widgets');
-      pick.setAttribute('data-action', 'widgets');
-      favFrag.appendChild(pick);
-      state.rows[0].push(pick);
+      ['Widgets', 'Presets'].forEach(function (text) {
+        var pick = makeTile('action', 'fav', null, text);
+        pick.setAttribute('data-action', text.toLowerCase());
+        favFrag.appendChild(pick);
+        state.rows[0].push(pick);
+      });
     }
     el.favTrack.appendChild(favFrag);
 
@@ -883,7 +889,9 @@
     var kind = tile.getAttribute('data-kind');
 
     if (kind === 'action') {
-      if (tile.getAttribute('data-action') === 'widgets') widgets.openPicker(function () {});
+      var what = tile.getAttribute('data-action');
+      if (what === 'widgets') widgets.openPicker(function () {});
+      else if (what === 'presets') presets.open();
       else setEditing(!state.editing);
       return;
     }
@@ -995,6 +1003,31 @@
     // In a desktop browser, data goes through the preview server (sites without CORS headers).
     net: function (url) { return onTV ? url : '/proxy?u=' + encodeURIComponent(url); }
   });
+  /* ---------------- presets (presets.js) ---------------- */
+
+  // Favorites from settings.js can be names; saved ones are ids. Apps that are gone are skipped.
+  function toFavorites(list) {
+    var favs = [];
+    list.forEach(function (entry) {
+      var app = findApp(entry) || state.apps.filter(function (a) { return isApp(entry, a); })[0];
+      if (app && favs.indexOf(app.id) === -1) favs.push(app.id);
+    });
+    return favs;
+  }
+
+  var presets = window.HomePresets({
+    KEY: KEY, load: load, save: save, toast: toast, settings: SET.presets, widgetName: widgets.nameOf,
+    current: function () { return { widgets: widgets.chosen(), favorites: state.favorites.slice() }; },
+    resolve: function (l) { return { widgets: widgets.fit(l.widgets), favorites: toFavorites(l.favorites) }; },
+    apply: function (l) {
+      state.favorites = toFavorites(l.favorites);
+      saveFavorites();
+      state.row = 0; state.col = 0;
+      render();
+      widgets.choose(l.widgets);
+    }
+  });
+
   window.__homeRenderWidgets = function () { return widgets.renderNow(); }; // for the test builds
 
   /* ---------------- start-up ---------------- */
@@ -1004,12 +1037,13 @@
     if (!state.rendered) return; // still starting up
     var k = e.keyCode;
     if (widgets.pickerOpen()) { e.preventDefault(); widgets.pickerKey(k, KEY); return; }
+    if (presets.isOpen()) { e.preventDefault(); presets.key(k); return; }
     if (k === KEY.BACK || k === KEY.ESC || k === KEY.BACKSPACE) { e.preventDefault(); onBack(); return; }
     if (state.moving !== null) { e.preventDefault(); handleMoving(k); return; }
     switch (k) {
       case KEY.LEFT: moveFocus(0, -1); break;
       case KEY.RIGHT: moveFocus(0, 1); break;
-      case KEY.UP: moveFocus(-1, 0); break;
+      case KEY.UP: if (state.row === 0 && !state.editing) presets.open(); else moveFocus(-1, 0); break;
       case KEY.DOWN: moveFocus(1, 0); break;
       case KEY.ENTER: activate(); break;
       default: return;
@@ -1067,6 +1101,7 @@
       state.rendered = true;
       TIMES.firstRender = Math.round(performance.now());
       requestAnimationFrame(function () { el.stage.classList.add('ready'); });
+      presets.ready();
     }
   }
 

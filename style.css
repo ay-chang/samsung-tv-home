@@ -371,6 +371,9 @@ html, body {
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
 }
+.p-row.wide .p-name { width: 290px; white-space: nowrap; }
+.p-pick { margin: 56px 0 26px; text-align: center; font-size: 34px; color: rgba(245, 242, 236, 0.5); }
+.p-pick b { display: inline-block; width: 460px; font-size: 56px; color: #fff; }
 .p-keys .sep { margin: 0 18px; opacity: 0.35; }
 
 /* ---------- rows ---------- */

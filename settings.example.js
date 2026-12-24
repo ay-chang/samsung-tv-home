@@ -18,6 +18,11 @@ window.HOME_SETTINGS = {
   favorites: ['Netflix', 'HBO Max', 'YouTube', 'Prime Video', 'Disney+', 'Hulu', 'Apple TV',
     'Peacock TV', 'Paramount+', 'Spotify - Music and Podcasts'],
 
+  // Presets (whole layouts) to start with; make more on the TV with the Presets tile. The one
+  // marked current takes the layout on screen at first run. Leave out widgets or favorites to
+  // keep the ones on screen, e.g. { name: 'Game day', widgets: ['weather', 'scores', 'markets'] }.
+  presets: [{ name: 'Everyday', current: true }],
+
   // Devices plugged into the TV's HDMI ports, each shown as a tile. Samsung doesn't let
   // apps pick a specific input, so a tile opens the input that was used last.
   inputs: [],
