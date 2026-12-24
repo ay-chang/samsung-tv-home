@@ -33,6 +33,8 @@ window.HOME_SETTINGS = {
   // the trailing N or S picks the direction. Feeds: nyct%2Fgtfs (1-7, S),
   // nyct%2Fgtfs-ace, nyct%2Fgtfs-bdfm, nyct%2Fgtfs-g, nyct%2Fgtfs-jz, nyct%2Fgtfs-l,
   // nyct%2Fgtfs-nqrw.
+  // If the line starts one stop before yours, times can run a minute late, because the MTA's
+  // timetable pads that ride. Add firstRide with the real ride in seconds, e.g. firstRide: 45.
   subway: {
     title: 'Downtown',
     stations: [

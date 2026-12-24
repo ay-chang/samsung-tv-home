@@ -560,7 +560,8 @@ window.HomeWidgets = function (kit) {
   ROUTE_COLORS.FS = ROUTE_COLORS.GS = ROUTE_COLORS.H = ROUTE_COLORS.S;
   var FEED_BASE = 'https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/';
 
-  // Arrival times at the given stops: { stopId: [{ route, t }] } (t in ms).
+  // Arrival times at the given stops: { stopId: [{ route, t, lead, hops }] } (times in ms). lead
+  // is the time, and hops the number of stops, from the train's next stop to this one.
   function readTrainFeed(buffer, stops, out) {
     var b = new Uint8Array(buffer), pos = 0;
     // The stops we want, as bytes, so each of the thousands of stop ids in the feed can be
@@ -597,14 +598,14 @@ window.HomeWidgets = function (kit) {
       return t;
     }
     function stopTime(end) { // StopTimeUpdate: arrival 2, departure 3, stop_id 4
-      var r = { stop: '', t: 0 };
+      var r = { stop: '', t: 0, leaves: 0 };
       while (pos < end) {
         var k = varint(), f = k >> 3, wt = k & 7;
         if (wt === 2) {
           var len = varint(), e = pos + len;
           if (f === 4) r.stop = stopAt(e);
           else if (f === 2) r.t = eventTime(e) || r.t;
-          else if (f === 3) { var d = eventTime(e); if (!r.t) r.t = d; }
+          else if (f === 3) { r.leaves = eventTime(e); if (!r.t) r.t = r.leaves; }
           pos = e;
         } else skip(wt);
       }
@@ -619,17 +620,17 @@ window.HomeWidgets = function (kit) {
       return route;
     }
     function tripUpdate(end) { // trip 1, stop_time_update 2
-      var route = '', hits = [];
+      var route = '', hits = [], next = 0, n = 0;
       while (pos < end) {
         var k = varint(), f = k >> 3, wt = k & 7;
         if (wt === 2) {
           var len = varint(), e = pos + len;
           if (f === 1) route = trip(e);
-          else if (f === 2) { var st = stopTime(e); if (st.stop && st.t) hits.push(st); }
+          else if (f === 2) { var st = stopTime(e); if (!next) next = st.leaves || st.t; if (st.stop && st.t) { st.hops = n; hits.push(st); } n++; }
           pos = e;
         } else skip(wt);
       }
-      hits.forEach(function (h) { out[h.stop].push({ route: route, t: h.t * 1000 }); });
+      hits.forEach(function (h) { out[h.stop].push({ route: route, t: h.t * 1000, lead: Math.max(0, h.t - next) * 1000, hops: h.hops }); });
     }
     while (pos < b.length) { // FeedMessage: entity 2 -> FeedEntity: trip_update 3
       var k = varint(), wt = k & 7;
@@ -647,7 +648,7 @@ window.HomeWidgets = function (kit) {
 
   source('subway', {
     users: ['subway'],
-    every: function () { return 60000; },
+    every: function () { return 30000; }, // the MTA updates its feeds about this often
     fetch: function (done) {
       var feeds = [];
       SUBWAY.stations.forEach(function (s) { if (feeds.indexOf(s.feed) === -1) feeds.push(s.feed); });
@@ -667,6 +668,19 @@ window.HomeWidgets = function (kit) {
     }
   });
 
+  // When a train is really due (0: it has gone, or never showed up). Until a train leaves its
+  // first station the feed only has its timetable, so two things are put right here:
+  // - a train that should have left its next stop by now can't get here sooner than the
+  //   ride from there;
+  // - if your stop is one stop from the start of the line, the timetable's ride can be well
+  //   over the real one. A station's firstRide (seconds) in settings.js gives the real one.
+  function dueAt(a, now, fresh, firstRide) {
+    if (!a.lead || !fresh) return a.t > now - 60000 ? a.t : 0; // at your stop now, or old data
+    var leaves = a.t - a.lead, ride = firstRide && a.hops === 1 ? firstRide * 1000 : a.lead;
+    if (now - leaves > 10 * 60000) return 0;
+    return Math.max(leaves, now) + ride;
+  }
+
   function bullet(route) {
     var c = ROUTE_COLORS[route] || ['#808183', '#fff'];
     return '<span class="bullet" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(route.charAt(0)) + '</span>';
@@ -676,12 +690,15 @@ window.HomeWidgets = function (kit) {
     var d = SOURCES.subway.data, now = Date.now();
     var html = label('Subway', SUBWAY.title);
     if (!d || now - d.at > 20 * 60000) return html + emptyNote('Train times show up once the TV is online.');
+    var fresh = now - d.at < 2 * 60000;
     SUBWAY.stations.forEach(function (s) {
       html += '<div class="station">' + esc(s.name) + '</div>';
       s.routes.forEach(function (route) {
         var mins = (d.arrivals[s.stop] || []).filter(function (a) {
-          return (a.route === route || a.route === route + 'X') && a.t > now - 20000;
-        }).map(function (a) { return Math.max(0, Math.floor((a.t - now) / 60000)); })
+          return a.route === route || a.route === route + 'X';
+        }).map(function (a) { return dueAt(a, now, fresh, s.firstRide); }).filter(function (t) { return t; })
+          .sort(function (x, y) { return x - y; })
+          .map(function (t) { return Math.max(0, Math.floor((t - now) / 60000)); })
           .filter(function (m) { return m <= 60; }).slice(0, 3);
         var times = mins.length
           ? '<span class="first">' + (mins[0] === 0 ? 'Now' : mins[0] + '<small> min</small>') + '</span>' +

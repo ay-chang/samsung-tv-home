@@ -106,7 +106,7 @@ Ask the person, then fill in `settings.js`:
 - **Name:** for the greeting.
 - **Weather location:** a neighborhood or city name plus coordinates. Look up the coordinates; only they are sent to Open-Meteo. Set `celsius: true` outside the US.
 - **Widgets:** four spaces across the top; `aquarium` and `street` take two each. `street: '...'` sets the name on the street scene's sign. `subway` is NYC only; leave it out elsewhere.
-- **Subway stops**, NYC only: MTA GTFS stop ids from `stops.txt` in the MTA's static GTFS feed, with an `N` or `S` suffix for direction, and which feed carries the line (the feeds are listed in `settings.example.js`). Check a stop id by downloading the feed and confirming the id appears in it.
+- **Subway stops**, NYC only: MTA GTFS stop ids from `stops.txt` in the MTA's static GTFS feed, with an `N` or `S` suffix for direction, and which feed carries the line (the feeds are listed in `settings.example.js`). Check a stop id by downloading the feed and confirming the id appears in it. If the line starts one stop before theirs, time the real ride and set `firstRide`; the timetable's can be a minute too long.
 - **Teams:** ESPN league path and team abbreviation. Check one with `curl https://site.api.espn.com/apis/site/v2/sports/<league>/teams/<abbr>`.
 - **Markets:** Yahoo Finance symbols.
 - **Favorites, More apps order, and device tiles** (`inputs`, e.g. `['PlayStation']`). App names must match the TV's names, which you can only see on the TV. Defaults are fine for a first install.
