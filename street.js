@@ -7,6 +7,8 @@
  * The street is one picture, redrawn every few minutes as the light changes and only
  * during a pause in key presses. Cars and people are small images moved in one-pixel
  * steps by one timer (AGENTS.md, "Animation", says why).
+ * To draw your own block instead, define window.HOME_BLOCK in block.js (not in git); see
+ * "Your own block" in AGENTS.md.
  * Same rules as app.js: ES2015 without newer syntax, for Chromium 76. */
 window.HomeStreet = (function () {
   'use strict';
@@ -19,6 +21,20 @@ window.HomeStreet = (function () {
   var WALK = 66, ROAD = 73;     // first rows of the sidewalk and the road
   var DOOR_X = 98;              // middle of the doorman building's entrance
   var TICK_MS = 125;
+
+  // What differs from block to block. block.js can replace any of it.
+  var BLOCK = {
+    draw: null,                 // function (tools): the buildings and everything on the sidewalk
+    oneWay: false,              // true: one lane, traffic to the right
+    doorman: true,
+    parked: [],                 // [[vehicle index, x, bottom row]]
+    stopX: 340, stopDir: -1,    // where cabs sometimes pull up (screen pixels), and in which direction
+    sun: [60, 148],             // columns where the sun rises and sets
+    clouds: [[52, 11, 12], [142, 15, 10]],
+    pools: [[60, 11], [152, 11], [DOOR_X, 10], [130, 9]], // light on the sidewalk: [column, half width]
+    skyline: [[32, 9, 27], [42, 6, 23], [49, 10, 29], [60, 7, 20], [68, 9, 26], [120, 8, 25], [129, 6, 19], [136, 9, 28], [146, 7, 22], [154, 10, 27]]
+  };
+  Object.keys(window.HOME_BLOCK || {}).forEach(function (k) { BLOCK[k] = window.HOME_BLOCK[k]; });
 
   // A steady pseudo-random number for a spot, so every redraw looks the same.
   function hash(x, y, k) {
@@ -121,7 +137,8 @@ window.HomeStreet = (function () {
   /* ---------------- the picture ---------------- */
 
   function sunSpot(L) {
-    return [104 + clamp(L.sun.H / L.sun.half, -1.2, 1.2) * 44, Math.max(6, 40 - L.alt * 1.3)];
+    var mid = (BLOCK.sun[0] + BLOCK.sun[1]) / 2, reach = (BLOCK.sun[1] - BLOCK.sun[0]) / 2;
+    return [mid + clamp(L.sun.H / L.sun.half, -1.2, 1.2) * reach, Math.max(6, 40 - L.alt * 1.3)];
   }
 
   function drawScene(set, L, sign) {
@@ -216,7 +233,76 @@ window.HomeStreet = (function () {
       rect(dx - 3, 59, 1, 7, '#24221f'); rect(dx + 7, 59, 1, 7, '#24221f');
     }
 
-    // Left to right along the block.
+    // A window of any size: panes = columns of dividers, arch = rounded top.
+    function pane(x, y, w, h, o) {
+      o = o || {};
+      var id = winId++, on = windowLit(id, L), frame = o.frame || '#3a3d40';
+      rect(x - 1, y - 1, w + 2, h + 2, frame);
+      if (o.arch) { put(x - 1, y - 1, o.arch); put(x + w, y - 1, o.arch); }
+      var warm = ['#ffd98a', '#ffc766', '#ffe6b0', '#f7b45a'][Math.floor(hash(id, 8) * 4)];
+      var glass = mix(rgb('#2c3b48'), L.sky[2], L.dark ? 0.12 : 0.38), c = on ? rgb(warm) : L.dark ? shade(glass, L) : glass;
+      for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) set(x + i, y + j, !on && !L.dark && i + j < h / 2 ? lighten(c, 0.2) : c);
+      if (on && hash(id, 7) < 0.3) glowRect(x, y, w, Math.floor(h / 2), '#d99a4e');
+      var bar = on ? '#a8743a' : frame;
+      (on ? glowRect : rect)(x, y + Math.floor(h / 2), w, 1, bar);
+      (o.panes || []).forEach(function (p) { (on ? glowRect : rect)(x + p, y, 1, h, bar); });
+      if (o.arch) { put(x, y, frame); put(x + w - 1, y, frame); }
+      if (o.sill) rect(x - 1, y + h + 1, w + 2, 1, o.sill);
+    }
+    function acUnit(x, y, w) { rect(x, y, w || 4, 2, '#c3c5c2'); rect(x, y + 1, w || 4, 1, '#8b8e8d'); }
+    // Iron fire escape: a platform at each row in ys (top to bottom), joined by stairs.
+    function fireEscape(x0, x1, ys, leanRight) {
+      var iron = '#23272b';
+      ys.forEach(function (y, n) {
+        rect(x0, y, x1 - x0 + 1, 1, iron);
+        rect(x0, y - 3, x1 - x0 + 1, 1, iron);
+        for (var x = x0; x <= x1; x += 4) rect(x, y - 2, 1, 2, iron);
+        rect(x1, y - 2, 1, 2, iron);
+        if (!n) return;
+        var run = y - ys[n - 1];
+        for (var i = 1; i < run; i++) rect(leanRight ? x0 + 4 + i : x1 - 5 - i, y - i, 2, 1, iron);
+      });
+      var last = ys[ys.length - 1];
+      for (var j = 2; j < 9; j++) { put(x1 - 3, last + j, iron); put(x1 - 1, last + j, iron); if (j % 2) put(x1 - 2, last + j, iron); }
+    }
+    function fence(x0, x1, y) {
+      rect(x0, y, x1 - x0 + 1, 1, '#24221f');
+      for (var x = x0; x <= x1; x += 2) rect(x, y + 1, 1, WALK - y - 1, '#24221f');
+      rect(x0, WALK - 1, x1 - x0 + 1, 1, '#24221f');
+    }
+    function stoop(x0, x1, y, hex) { // steps widening down to the sidewalk
+      for (var s = 0; y + s < WALK + 1; s++) rect(x0 - (s >> 1), y + s, x1 - x0 + 1 + (s >> 1) * 2, 1, s % 2 ? darken(rgb(hex), 0.28) : lighten(rgb(hex), 0.1));
+    }
+    // A street tree with real limbs. limbs: [x0, y0, x1, y1, thickness]; leaves: [x, y, half width, half height].
+    function bigTree(limbs, leaves) {
+      var m = L.month, bark = shade(rgb('#54463a'), L), pale = shade(rgb('#6f5f4e'), L);
+      limbs.forEach(function (b) {
+        var n = Math.max(Math.abs(b[2] - b[0]), Math.abs(b[3] - b[1]));
+        for (var i = 0; i <= n; i++) {
+          var x = Math.round(b[0] + (b[2] - b[0]) * i / n), y = Math.round(b[1] + (b[3] - b[1]) * i / n);
+          for (var w = 0; w < b[4]; w++) set(x + w, y, w === 0 && b[4] > 1 ? pale : bark);
+          if (m === 11 && L.dark && b[4] === 1 && i % 5 === 2) set(x, y, [255, 230, 165]);
+        }
+      });
+      if (m === 11 || m <= 2) return;
+      var leaf = (m === 3 ? ['#a9cf6a', '#c6e28c', '#86b04e'] : m === 9 ? ['#c9b23c', '#e2cc58', '#97932f'] : m === 10 ? ['#e0ae2c', '#f3cc50', '#b5861e'] : ['#6aa544', '#93c65c', '#437a33'])
+        .map(function (c) { return shade(rgb(c), L); });
+      leaves.forEach(function (c) {
+        for (var j = -c[3]; j <= c[3]; j++) for (var i = -c[2]; i <= c[2]; i++) {
+          var x = c[0] + i, y = c[1] + j, d = (i * i) / (c[2] * c[2]) + (j * j) / (c[3] * c[3]);
+          if (d + hash(x, y, 6) * 0.9 > 1.15) continue; // airy at the edges
+          var r = hash(x >> 1, y, 2);
+          set(x, y, r > 0.7 && j < 1 ? leaf[1] : r < 0.25 || j > c[3] / 2 ? leaf[2] : leaf[0]);
+        }
+      });
+    }
+
+    var tools = { L: L, WALK: WALK, ROAD: ROAD, AW: AW, rgb: rgb, lighten: lighten, darken: darken, put: put, rect: rect, glowRect: glowRect,
+      wall: wall, cornice: cornice, waterTower: waterTower, sash: sash, pane: pane, acUnit: acUnit, fireEscape: fireEscape, fence: fence,
+      stoop: stoop, bigTree: bigTree, drawStreet: drawStreet, lampPost: lampPost, drawSign: drawSign };
+    if (BLOCK.draw) { BLOCK.draw(tools); return; }
+
+    // The built-in block, left to right.
     waterTower(9, 18);
     prewar(0, 33, 18, '#9c4a38', '#cdbb9b', 5);
     rect(13, 57, 7, 9, '#3d2a20'); rect(14, 58, 5, 8, L.lamps ? '#6b4a2c' : '#54382a');
@@ -284,14 +370,14 @@ window.HomeStreet = (function () {
         for (var y = WALK; y < ROAD - 1; y++) set(x, y, x % 14 === 0 ? seam : walk);
         set(x, ROAD - 1, curb);
         for (y = ROAD; y < AH; y++) set(x, y, y === ROAD ? gutter : road);
-        if (x % 14 < 6) set(x, 79, line);
+        if (x % 14 < 6 && !BLOCK.oneWay) set(x, 79, line);
       }
       // Hydrant and mailbox.
       rect(116, 67, 3, 4, '#33363b'); rect(116, 66, 3, 1, '#c9ccd0'); rect(115, 68, 5, 1, '#c9ccd0');
       rect(28, 64, 4, 5, '#2a5db0'); rect(28, 63, 4, 1, '#4a7fd2'); put(28, 69, '#1c2a44'); put(31, 69, '#1c2a44');
       if (!L.lamps) return;
       // Pools of light under the lamps, the awning and the shop.
-      [[55 + 5, 11], [147 + 5, 11], [DOOR_X, 10], [130, 9]].forEach(function (p) {
+      BLOCK.pools.forEach(function (p) {
         for (var y = WALK; y < ROAD + 5; y++) for (var x = p[0] - 14; x <= p[0] + 14; x++) {
           var dx = (x - p[0]) / (p[1] + 3), dy = (y - 70) / 7, d = dx * dx + dy * dy;
           if (d < 1 && x >= 0 && dither(x, y, (1 - d) * 0.9)) set(x, y, mix(shade(rgb(y < ROAD ? '#b1aea6' : '#3f4249'), L), [255, 205, 120], 0.28));
@@ -340,6 +426,9 @@ window.HomeStreet = (function () {
       var text = String(sign || 'E 72 ST').toUpperCase().slice(0, 10), w = text.length * 4 + 3;
       rect(204, 43, 1, 28, '#7d8288');
       rect(205 - w, 45, w - 1, 7, '#12704a');
+      if (BLOCK.oneWay) { // the black one-way arrow underneath
+        rect(188, 53, 16, 5, '#1b1c1e'); rect(190, 55, 11, 1, '#f2f2ee'); rect(199, 54, 1, 3, '#f2f2ee'); rect(198, 53, 1, 5, '#f2f2ee');
+      }
       write(function (x, y, c) { set(x, y, L.lamps ? mix(shade(c, L), c, 0.6) : shade(c, L)); }, 206 - w, 46, text, [255, 255, 255]);
     }
   }
@@ -366,7 +455,7 @@ window.HomeStreet = (function () {
     } else if (L.alt < -4) {
       // The moon crosses during the night, with its real phase.
       var phase = moonPhase(L.ms), H = L.sun.H, half = L.sun.half;
-      var p = ((H > 0 ? H : H + 360) - half) / (360 - 2 * half), mx = Math.round(56 + 92 * p), my = Math.round(20 - 13 * Math.sin(Math.PI * clamp(p, 0, 1)));
+      var p = ((H > 0 ? H : H + 360) - half) / (360 - 2 * half), mx = Math.round(BLOCK.sun[0] - 4 + (BLOCK.sun[1] - BLOCK.sun[0] + 4) * p), my = Math.round(20 - 13 * Math.sin(Math.PI * clamp(p, 0, 1)));
       var edge = Math.cos(phase * 2 * Math.PI); // 1 at new moon, -1 at full
       for (j = -3; j <= 3; j++) {
         var w = Math.sqrt(12.5 - j * j);
@@ -379,7 +468,7 @@ window.HomeStreet = (function () {
     }
     // Soft clouds by day, and the far skyline.
     if (L.alt > -4) {
-      [[52, 11, 12], [142, 15, 10]].forEach(function (c, n) {
+      BLOCK.clouds.forEach(function (c, n) {
         var cx = c[0] + (L.ms / 240000 + n * 7) % 14 - 7, white = mix(L.sky[3], [255, 255, 255], L.alt > 8 ? 0.75 : 0.25);
         for (var j = -2; j <= 1; j++) for (var i = -c[2]; i <= c[2]; i++) {
           var e = (i * i) / (c[2] * c[2]) + (j * j) / 5 + hash(i >> 1, j, n) * 0.4;
@@ -388,7 +477,7 @@ window.HomeStreet = (function () {
       });
     }
     var far = mix(L.sky[3], shade(rgb('#5a6480'), L), 0.62);
-    [[32, 9, 27], [42, 6, 23], [49, 10, 29], [60, 7, 20], [68, 9, 26], [120, 8, 25], [129, 6, 19], [136, 9, 28], [146, 7, 22], [154, 10, 27]].forEach(function (b, n) {
+    BLOCK.skyline.forEach(function (b, n) {
       for (y = b[2]; y < 50; y++) for (x = b[0]; x < b[0] + b[1]; x++) {
         set(x, y, L.dark && y % 3 === 1 && x % 2 && hash(x, y, 5) > (L.hour > 5 && L.hour < 24 ? 0.82 : 0.93) ? mix(far, [255, 214, 140], 0.6) : far);
       }
@@ -446,7 +535,8 @@ window.HomeStreet = (function () {
   ];
   var BEAM = 13; // room ahead of each vehicle for its headlight beam
 
-  function vehicleCanvas(v, L) {
+  function vehicleCanvas(v, L, parked) {
+    if (parked && L.lamps) { L = Object.assign({}, L); L.lamps = false; } // lights off
     var w = v.art[0].length, h = v.art.length;
     return pixelCanvas(w + BEAM, h, function (set) {
       v.art.forEach(function (row, y) {
@@ -582,18 +672,19 @@ window.HomeStreet = (function () {
         c.x = c.dir > 0 ? -c.w : 836;
         c.y = lane.bottom - c.h;
         c.box.style.zIndex = lane.z;
-        c.stop = c.kind.cab && c.dir < 0 && Math.random() < 0.45 ? 1 : 0;
+        c.stop = c.kind.cab && c.dir === BLOCK.stopDir && Math.random() < 0.45 ? 1 : 0;
         place(c); show(c, true);
       }
       var m = lane.car;
-      if (m.stop && m.x > 470 && m.x < 700) wave = 1;
-      if (m.stop === 1 && m.x <= 340) { m.stop = 2; m.wait = t + between(3000, 5500); }
+      var ahead = (BLOCK.stopX - m.x) * m.dir; // distance left to the stop
+      if (m.stop && ahead > 130 && ahead < 360) wave = 1;
+      if (m.stop === 1 && ahead <= 0) { m.stop = 2; m.wait = t + between(3000, 5500); }
       if (m.stop === 2) { if (t < m.wait) return; m.stop = 0; }
-      m.x += m.dir * m.speed * dt * (m.stop === 1 && m.x < 470 ? 0.55 : 1);
+      m.x += m.dir * m.speed * dt * (m.stop === 1 && ahead < 130 ? 0.55 : 1);
       if (m.x < -m.w || m.x > 836) { show(m, false); lane.car = null; scene.lanes.forEach(function (l) { l.next = t + between(4000, 18000) / rush; }); }
       else place(m);
     });
-    frame(scene.doorman, wave && Math.floor(t / 250) % 2 ? 1 : 0);
+    if (scene.doorman) frame(scene.doorman, wave && Math.floor(t / 250) % 2 ? 1 : 0);
 
     // People on the sidewalk.
     if (t > scene.nextWalker) {
@@ -656,11 +747,18 @@ window.HomeStreet = (function () {
     root.appendChild(bg);
     scene = { box: box, where: where, L: L, sig: signature(L), drawn: t, bg: bg, last: t, seen: t,
       nextWalker: t + 6000, nextFlyer: t + 30000,
-      lanes: [{ dir: -1, bottom: 79 * PX, z: 3, next: t + 2000, car: null }, { dir: 1, bottom: 85 * PX, z: 5, next: t + 9000, car: null }] };
-    var fc = flyerCanvas(L), dc = doormanCanvas(L);
+      lanes: BLOCK.oneWay ? [{ dir: 1, bottom: 84 * PX, z: 5, next: t + 2000, car: null }] : [{ dir: -1, bottom: 79 * PX, z: 3, next: t + 2000, car: null }, { dir: 1, bottom: 85 * PX, z: 5, next: t + 9000, car: null }] };
+    var fc = flyerCanvas(L);
     scene.flyer = mover(root, {}, fc, fc.width / 2, true, 1);
-    scene.doorman = mover(root, {}, dc, dc.width / 2, true, 2);
-    scene.doorman.x = (DOOR_X + 9) * PX; scene.doorman.y = 58 * PX; place(scene.doorman); show(scene.doorman, true);
+    if (BLOCK.doorman) {
+      var dc = doormanCanvas(L), dm = scene.doorman = mover(root, {}, dc, dc.width / 2, true, 2);
+      dm.x = (DOOR_X + 9) * PX; dm.y = 58 * PX; place(dm); show(dm, true);
+    }
+    scene.parked = BLOCK.parked.map(function (p) {
+      var k = VEHICLES[p[0]], c = vehicleCanvas(k, L, true), m = mover(root, k, c, c.width, false, 3);
+      m.x = p[1]; m.y = p[2] * PX - m.h; place(m); show(m, true);
+      return m;
+    });
     scene.walkers = WALKERS.map(function (k) { var c = walkerCanvas(k, L); return mover(root, k, c, c.width / 2, true, 2); });
     scene.cars = VEHICLES.map(function (k) { var c = vehicleCanvas(k, L); return mover(root, k, c, c.width, false, 3); });
     // Start with the dog walker already on the block.
@@ -695,7 +793,9 @@ window.HomeStreet = (function () {
     var moved = L.lamps !== old.lamps || L.tint.some(function (v, i) { return Math.abs(v - old.tint[i]) > 0.005; });
     if (moved) setTimeout(function () {
       t0 = performance.now();
-      swap(scene.flyer.img, flyerCanvas(L)); swap(scene.doorman.img, doormanCanvas(L));
+      swap(scene.flyer.img, flyerCanvas(L));
+      if (scene.doorman) swap(scene.doorman.img, doormanCanvas(L));
+      scene.parked.forEach(function (m) { swap(m.img, vehicleCanvas(m.kind, L, true)); });
       scene.walkers.forEach(function (m) { swap(m.img, walkerCanvas(m.kind, L)); });
       scene.cars.forEach(function (m) { swap(m.img, vehicleCanvas(m.kind, L)); });
       ms.push(Math.round(performance.now() - t0));

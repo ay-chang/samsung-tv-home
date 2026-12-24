@@ -27,6 +27,8 @@ else
   echo "/* No personal settings: defaults are used. */" > build/settings.js
 fi
 
+if [ -f block.js ]; then cp block.js build/; else echo "/* No block of your own: the built-in street is used. */" > build/block.js; fi
+
 cd build
 "$TIZEN" package -t wgt -s "$PROFILE" -- "$PWD"
 echo "Built build/Home.wgt"

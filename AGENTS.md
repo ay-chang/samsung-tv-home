@@ -146,6 +146,16 @@ Samsung doesn't let any app start at power-on or take over the Home button. This
 | An app tile shows a blurry icon | No bundled logo matched. Add an entry to `ARTWORK` in `app.js` (by app id), plus an SVG in `art/`. Logos are also matched by app name, as the longest file-name prefix. |
 | Widgets say "shows up once the TV is online" | The data request failed. Each data source must be listed as an `<access>` origin in `config.xml`. The TV blocks every other site. |
 
+## Your own block
+
+The street widget can show the person's own street. Put the drawing in `block.js`; it is git-ignored, because a picture of someone's home is private. Keep it, and the street name in `settings.js`, out of commits.
+
+1. Ask for photos of the building and its neighbors, which way traffic runs, and what must be recognizable (a door color, a tree, a fire escape).
+2. Create `block.js` with `window.HOME_BLOCK = { draw: function (T) { ... } }`. The picture is 209 x 85 art pixels: the sidewalk starts at row `T.WALK` (66) and the road at `T.ROAD` (73).
+3. Draw left to right with the tools passed as `T`: `wall`, `cornice`, `pane` (a window), `acUnit`, `fireEscape`, `fence`, `stoop`, `waterTower`, `bigTree`, `lampPost`, `rect` and `put`. Use `glowRect` for anything lit, only when `T.L.lamps` is true. Call `T.drawStreet()` after the buildings, then the trees, then `T.drawSign()`.
+4. Set the other options as needed: `oneWay`, `doorman`, `parked`, `stopX`, `sun`, `clouds`, `pools`, `skyline`. They are described at `BLOCK` in `street.js`.
+5. Check it at several times and seasons with the preview's `?at=`.
+
 ## Working on the code
 
 - **Old browser engine.** The TV runs Chromium 56 to 76 depending on the year, so write ES2015 only: no `?.`, `??`, `async`/`await`, class fields, flex `gap` or `aspect-ratio`.
