@@ -1,6 +1,6 @@
 # Personal settings and your own TV's app list/icons
 settings.js
-block.js
+block*.js
 preview/sample-apps.js
 preview/icons/
 

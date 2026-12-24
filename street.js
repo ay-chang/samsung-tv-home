@@ -14,7 +14,7 @@ window.HomeStreet = (function () {
   'use strict';
 
   var P = window.HomePixels, PX = P.PX;
-  var rgb = P.rgb, mix = P.mix, lighten = P.lighten, darken = P.darken, dither = P.dither;
+  var rgb = P.rgb, mix = P.mix, lighten = P.lighten, darken = P.darken;
   var pixelCanvas = P.pixelCanvas, toImg = P.toImg, el = P.el;
 
   var AW = 209, AH = 85;        // scene size in art pixels
@@ -27,6 +27,8 @@ window.HomeStreet = (function () {
     draw: null,                 // function (tools): the buildings and everything on the sidewalk
     oneWay: false,              // true: one lane, traffic to the right
     doorman: true,
+    mailbox: 28,                // its column
+    arrow: false,               // a one-way arrow under the street sign
     parked: [],                 // [[vehicle index, x, bottom row]]
     stopX: 340, stopDir: -1,    // where cabs sometimes pull up (screen pixels), and in which direction
     sun: [60, 148],             // columns where the sun rises and sets
@@ -141,7 +143,7 @@ window.HomeStreet = (function () {
     return [mid + clamp(L.sun.H / L.sun.half, -1.2, 1.2) * reach, Math.max(6, 40 - L.alt * 1.3)];
   }
 
-  function drawScene(set, L, sign) {
+  function drawScene(set, L, sign, blend) {
     function put(x, y, hex) { set(x, y, shade(typeof hex === 'string' ? rgb(hex) : hex, L)); }
     function rect(x, y, w, h, hex) {
       var c = shade(typeof hex === 'string' ? rgb(hex) : hex, L);
@@ -152,7 +154,7 @@ window.HomeStreet = (function () {
       for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) set(x + i, y + j, c);
     }
 
-    drawSky(set, L);
+    drawSky(set, L, blend);
 
     var winId = 0;
 
@@ -248,6 +250,8 @@ window.HomeStreet = (function () {
       (o.panes || []).forEach(function (p) { (on ? glowRect : rect)(x + p, y, 1, h, bar); });
       if (o.arch) { put(x, y, frame); put(x + w - 1, y, frame); }
       if (o.sill) rect(x - 1, y + h + 1, w + 2, 1, o.sill);
+      if (on && L.lamps) halo(blend, x + (w >> 1), y + (h >> 1), w / 2 + 4, h / 2 + 4, [255, 190, 100], 0.16);
+      return on;
     }
     function acUnit(x, y, w) { rect(x, y, w || 4, 2, '#c3c5c2'); rect(x, y + 1, w || 4, 1, '#8b8e8d'); }
     // Iron fire escape: a platform at each row in ys (top to bottom), joined by stairs.
@@ -275,30 +279,33 @@ window.HomeStreet = (function () {
     }
     // A street tree with real limbs. limbs: [x0, y0, x1, y1, thickness]; leaves: [x, y, half width, half height].
     function bigTree(limbs, leaves) {
-      var m = L.month, bark = shade(rgb('#54463a'), L), pale = shade(rgb('#6f5f4e'), L);
+      var bulbs = [], m = L.month, bark = shade(rgb('#54463a'), L), pale = shade(rgb('#6f5f4e'), L);
       limbs.forEach(function (b) {
         var n = Math.max(Math.abs(b[2] - b[0]), Math.abs(b[3] - b[1]));
         for (var i = 0; i <= n; i++) {
           var x = Math.round(b[0] + (b[2] - b[0]) * i / n), y = Math.round(b[1] + (b[3] - b[1]) * i / n);
           for (var w = 0; w < b[4]; w++) set(x + w, y, w === 0 && b[4] > 1 ? pale : bark);
-          if (m === 11 && L.dark && b[4] === 1 && i % 5 === 2) set(x, y, [255, 230, 165]);
+          if (m === 11 && L.dark && i % 4 === 2) bulbs.push([x, y]);
         }
       });
+      bulbs.forEach(function (p) { halo(blend, p[0], p[1], 3, 3, [255, 206, 124], 0.3); });
+      bulbs.forEach(function (p) { set(p[0], p[1], [255, 238, 190]); });
       if (m === 11 || m <= 2) return;
-      var leaf = (m === 3 ? ['#a9cf6a', '#c6e28c', '#86b04e'] : m === 9 ? ['#c9b23c', '#e2cc58', '#97932f'] : m === 10 ? ['#e0ae2c', '#f3cc50', '#b5861e'] : ['#6aa544', '#93c65c', '#437a33'])
+      var leaf = (m === 3 ? ['#9cc661', '#c3e088', '#79a549', '#5d873b'] : m === 9 ? ['#c9a93a', '#e6c95c', '#a0862f', '#776a2a'] : m === 10 ? ['#dda52e', '#f6cd5a', '#b57f22', '#8a5f1c'] : ['#5f9d45', '#8fc25c', '#447c38', '#2f5f31'])
         .map(function (c) { return shade(rgb(c), L); });
       leaves.forEach(function (c) {
         for (var j = -c[3]; j <= c[3]; j++) for (var i = -c[2]; i <= c[2]; i++) {
           var x = c[0] + i, y = c[1] + j, d = (i * i) / (c[2] * c[2]) + (j * j) / (c[3] * c[3]);
-          if (d + hash(x, y, 6) * 0.9 > 1.15) continue; // airy at the edges
-          var r = hash(x >> 1, y, 2);
-          set(x, y, r > 0.7 && j < 1 ? leaf[1] : r < 0.25 || j > c[3] / 2 ? leaf[2] : leaf[0]);
+          if (d + hash(x >> 1, y >> 1, 6) * 0.4 > 1.12) continue; // clumpy edges
+          // Lit from the upper left, in clumps.
+          var v = i / c[2] * 0.45 + j / c[3] + (hash(x >> 1, y, 2) - 0.5) * 0.7;
+          set(x, y, leaf[v < -0.6 ? 1 : v < 0.2 ? 0 : v < 0.75 ? 2 : 3]);
         }
       });
     }
 
     var tools = { L: L, WALK: WALK, ROAD: ROAD, AW: AW, rgb: rgb, lighten: lighten, darken: darken, put: put, rect: rect, glowRect: glowRect,
-      wall: wall, cornice: cornice, waterTower: waterTower, sash: sash, pane: pane, acUnit: acUnit, fireEscape: fireEscape, fence: fence,
+      wall: wall, cornice: cornice, waterTower: waterTower, sash: sash, pane: pane, acUnit: acUnit, fireEscape: fireEscape, fence: fence, halo: function (x, y, rx, ry, c, t) { halo(blend, x, y, rx, ry, c, t); }, blend: blend,
       stoop: stoop, bigTree: bigTree, drawStreet: drawStreet, lampPost: lampPost, drawSign: drawSign };
     if (BLOCK.draw) { BLOCK.draw(tools); return; }
 
@@ -374,14 +381,16 @@ window.HomeStreet = (function () {
       }
       // Hydrant and mailbox.
       rect(116, 67, 3, 4, '#33363b'); rect(116, 66, 3, 1, '#c9ccd0'); rect(115, 68, 5, 1, '#c9ccd0');
-      rect(28, 64, 4, 5, '#2a5db0'); rect(28, 63, 4, 1, '#4a7fd2'); put(28, 69, '#1c2a44'); put(31, 69, '#1c2a44');
+      var mb = BLOCK.mailbox;
+      rect(mb, 64, 4, 5, '#2a5db0'); rect(mb, 63, 4, 1, '#4a7fd2'); put(mb, 69, '#1c2a44'); put(mb + 3, 69, '#1c2a44');
       if (!L.lamps) return;
       // Pools of light under the lamps, the awning and the shop.
       BLOCK.pools.forEach(function (p) {
         for (var y = WALK; y < ROAD + 5; y++) for (var x = p[0] - 14; x <= p[0] + 14; x++) {
           var dx = (x - p[0]) / (p[1] + 3), dy = (y - 70) / 7, d = dx * dx + dy * dy;
-          if (d < 1 && x >= 0 && dither(x, y, (1 - d) * 0.9)) set(x, y, mix(shade(rgb(y < ROAD ? '#b1aea6' : '#3f4249'), L), [255, 205, 120], 0.28));
+          if (d < 1) blend(x, y, [255, 196, 112], Math.ceil((1 - d) * 5) / 5 * 0.42);
         }
+        for (y = ROAD + 2; y < AH; y++) for (x = p[0] - 4; x <= p[0] + 4; x++) blend(x, y, [255, 196, 112], 0.1 * (1 - (y - ROAD) / 14)); // sheen on the road
       });
     }
 
@@ -390,10 +399,7 @@ window.HomeStreet = (function () {
       rect(x + 1, 44, 3, 1, '#1d2422'); put(x + 4, 45, '#1d2422'); put(x + 5, 46, '#1d2422');
       rect(x + 4, 47, 3, 1, '#1d2422');
       if (!L.lamps) { rect(x + 4, 48, 3, 1, '#d9dccf'); return; }
-      for (var j = -6; j <= 6; j++) for (var i = -6; i <= 6; i++) {
-        var d = (i * i + j * j) / 38;
-        if (d < 1 && dither(x + 5 + i, 49 + j, (1 - d) * 0.55)) set(x + 5 + i, 49 + j, [255, 214, 130]);
-      }
+      halo(blend, x + 5, 49, 11, 11, [255, 206, 124], 0.5);
       glowRect(x + 4, 48, 3, 2, '#fff3c4');
     }
 
@@ -422,40 +428,45 @@ window.HomeStreet = (function () {
     }
 
     // The green street sign on its pole.
-    function drawSign() {
+    function drawSign(pole, y) {
+      pole = pole || 204; y = y || 45;
       var text = String(sign || 'E 72 ST').toUpperCase().slice(0, 10), w = text.length * 4 + 3;
-      rect(204, 43, 1, 28, '#7d8288');
-      rect(205 - w, 45, w - 1, 7, '#12704a');
-      if (BLOCK.oneWay) { // the black one-way arrow underneath
-        rect(188, 53, 16, 5, '#1b1c1e'); rect(190, 55, 11, 1, '#f2f2ee'); rect(199, 54, 1, 3, '#f2f2ee'); rect(198, 53, 1, 5, '#f2f2ee');
+      rect(pole, y - 2, 1, 73 - y, '#7d8288');
+      rect(pole + 1 - w, y, w - 1, 7, '#12704a');
+      if (BLOCK.arrow) { // a black one-way arrow underneath
+        rect(pole - 16, y + 8, 16, 5, '#1b1c1e'); rect(pole - 14, y + 10, 11, 1, '#f2f2ee'); rect(pole - 5, y + 9, 1, 3, '#f2f2ee'); rect(pole - 6, y + 8, 1, 5, '#f2f2ee');
       }
-      write(function (x, y, c) { set(x, y, L.lamps ? mix(shade(c, L), c, 0.6) : shade(c, L)); }, 206 - w, 46, text, [255, 255, 255]);
+      write(function (x, y, c) { set(x, y, L.lamps ? mix(shade(c, L), c, 0.6) : shade(c, L)); }, pole + 2 - w, y + 1, text, [255, 255, 255]);
     }
   }
 
-  function drawSky(set, L) {
+  // A round, soft glow in a few clear steps.
+  function halo(blend, cx, cy, rx, ry, color, strength) {
+    for (var j = -Math.ceil(ry); j <= ry; j++) for (var i = -Math.ceil(rx); i <= rx; i++) {
+      var d = Math.sqrt((i * i) / (rx * rx) + (j * j) / (ry * ry));
+      if (d < 1) blend(cx + i, cy + j, color, strength * Math.ceil((1 - d) * 5) / 5);
+    }
+  }
+
+  function drawSky(set, L, blend) {
     var x, y, i, night = L.alt < -6;
-    // Many close bands, so the dither between them stays subtle.
-    var bands = [];
-    for (i = 0; i <= 12; i++) { var n = Math.min(2, Math.floor(i / 4)); bands.push(mix(L.sky[n], L.sky[n + 1], i / 4 - n)); }
     for (y = 0; y < 60; y++) {
-      var f = Math.min(11.999, y / 46 * 12), band = Math.floor(f), t = f - band;
-      for (x = 0; x < AW; x++) set(x, y, dither(x, y, t) ? bands[band + 1] : bands[band]);
+      var f = Math.min(2.999, Math.floor(y / 2) / 22 * 3), n = Math.floor(f), row = mix(L.sky[n], L.sky[n + 1], f - n);
+      for (x = 0; x < AW; x++) set(x, y, row);
     }
     if (night) {
       for (i = 0; i < 46; i++) if (hash(i, 40) < (-L.alt - 5) / 9) set(hash(i, 41) * AW, hash(i, 42) * 34, mix(L.sky[0], [255, 255, 255], 0.35 + hash(i, 43) * 0.6));
     }
     if (L.alt > -3) {
       var s = sunSpot(L), sun = L.alt > 12 ? [255, 246, 205] : L.am ? [255, 224, 160] : [255, 190, 104];
-      for (var j = -9; j <= 9; j++) for (i = -9; i <= 9; i++) {
-        var d = Math.sqrt(i * i + j * j), px = Math.round(s[0]) + i, py = Math.round(s[1]) + j;
-        if (d < 4.3) set(px, py, sun);
-        else if (d < 9 && py >= 0 && dither(px + 40, py, (9 - d) / 9)) set(px, py, mix(L.sky[clamp(Math.floor(py / 16), 0, 3)], sun, 0.5));
-      }
+      var low = L.alt < 12, sx = Math.round(s[0]), sy = Math.round(s[1]);
+      halo(blend, sx, sy, low ? 30 : 13, low ? 22 : 13, sun, low ? 0.5 : 0.4);
+      for (var j = -4; j <= 4; j++) for (i = -4; i <= 4; i++) if (i * i + j * j < 18.5) set(sx + i, sy + j, sun);
     } else if (L.alt < -4) {
       // The moon crosses during the night, with its real phase.
       var phase = moonPhase(L.ms), H = L.sun.H, half = L.sun.half;
       var p = ((H > 0 ? H : H + 360) - half) / (360 - 2 * half), mx = Math.round(BLOCK.sun[0] - 4 + (BLOCK.sun[1] - BLOCK.sun[0] + 4) * p), my = Math.round(20 - 13 * Math.sin(Math.PI * clamp(p, 0, 1)));
+      halo(blend, mx, my, 10, 10, [200, 214, 255], 0.22 * (1 - Math.cos(phase * 2 * Math.PI)) / 2);
       var edge = Math.cos(phase * 2 * Math.PI); // 1 at new moon, -1 at full
       for (j = -3; j <= 3; j++) {
         var w = Math.sqrt(12.5 - j * j);
@@ -470,9 +481,12 @@ window.HomeStreet = (function () {
     if (L.alt > -4) {
       BLOCK.clouds.forEach(function (c, n) {
         var cx = c[0] + (L.ms / 240000 + n * 7) % 14 - 7, white = mix(L.sky[3], [255, 255, 255], L.alt > 8 ? 0.75 : 0.25);
-        for (var j = -2; j <= 1; j++) for (var i = -c[2]; i <= c[2]; i++) {
-          var e = (i * i) / (c[2] * c[2]) + (j * j) / 5 + hash(i >> 1, j, n) * 0.4;
-          if (e < 0.95) set(cx + i, c[1] + j, j === 1 ? mix(white, L.sky[2], 0.35) : white);
+        // Three puffs on a flat base.
+        var puffs = [[-0.45, 0.24], [0, 0.4], [0.48, 0.28]], low = mix(white, L.sky[1], 0.3);
+        for (var i = -c[2]; i <= c[2]; i++) {
+          var tall = Math.abs(i) < c[2] - 1 ? 1 : 0;
+          puffs.forEach(function (p) { var r = p[1] * c[2], dx = i - p[0] * c[2]; if (Math.abs(dx) < r) tall = Math.max(tall, Math.round(Math.sqrt(r * r - dx * dx)) + 1); });
+          for (var j = 0; j <= tall; j++) set(cx + i, c[1] + 1 - j, j === 0 ? low : white);
         }
       });
     }
@@ -554,7 +568,7 @@ window.HomeStreet = (function () {
       if (!L.lamps) return;
       var hy = v.bike ? 8 : h - 5;
       for (var i = 0; i < BEAM; i++) for (var j = -1; j <= 1 + i / 4; j++) {
-        if (hy + j < h && dither(i, j + 4, 0.75 - i / BEAM * 0.7)) set(w + i, hy + j, [255, 236, 170, 150]);
+        if (hy + j < h) set(w + i, hy + j, [255, 236, 170, Math.round(110 * (1 - i / BEAM))]);
       }
     });
   }
@@ -743,7 +757,7 @@ window.HomeStreet = (function () {
     var where = opts.place || { lat: 40.758, lon: -73.985 }, L = lightAt(now(), where), t = Date.now();
     box.innerHTML = '';
     var root = el('div', 'st');
-    var bg = toImg(pixelCanvas(AW, AH, function (set) { drawScene(set, L, opts.sign); }));
+    var bg = toImg(pixelCanvas(AW, AH, function (set, w, h, blend) { drawScene(set, L, opts.sign, blend); }));
     root.appendChild(bg);
     scene = { box: box, where: where, L: L, sig: signature(L), drawn: t, bg: bg, last: t, seen: t,
       nextWalker: t + 6000, nextFlyer: t + 30000,
@@ -787,7 +801,7 @@ window.HomeStreet = (function () {
   function relight() {
     var t0 = performance.now(), L = lightAt(now(), scene.where), old = scene.L;
     scene.L = L; scene.sig = signature(L); scene.drawn = Date.now();
-    swap(scene.bg, pixelCanvas(AW, AH, function (set) { drawScene(set, L, opts.sign); }));
+    swap(scene.bg, pixelCanvas(AW, AH, function (set, w, h, blend) { drawScene(set, L, opts.sign, blend); }));
     var ms = [Math.round(performance.now() - t0)];
     // The small pictures only change while the light on them does; do them a moment later.
     var moved = L.lamps !== old.lamps || L.tint.some(function (v, i) { return Math.abs(v - old.tint[i]) > 0.005; });

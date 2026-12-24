@@ -154,7 +154,8 @@ The street widget can show the person's own street. Put the drawing in `block.js
 2. Create `block.js` with `window.HOME_BLOCK = { draw: function (T) { ... } }`. The picture is 209 x 85 art pixels: the sidewalk starts at row `T.WALK` (66) and the road at `T.ROAD` (73).
 3. Draw left to right with the tools passed as `T`: `wall`, `cornice`, `pane` (a window), `acUnit`, `fireEscape`, `fence`, `stoop`, `waterTower`, `bigTree`, `lampPost`, `rect` and `put`. Use `glowRect` for anything lit, only when `T.L.lamps` is true. Call `T.drawStreet()` after the buildings, then the trees, then `T.drawSign()`.
 4. Set the other options as needed: `oneWay`, `doorman`, `parked`, `stopX`, `sun`, `clouds`, `pools`, `skyline`. They are described at `BLOCK` in `street.js`.
-5. Check it at several times and seasons with the preview's `?at=`.
+5. Aim for a good picture, not a measured copy. Use fewer, larger windows, uneven rooflines with sky between them, light window trim, slim ironwork and plain walls. Add soft light and shadow with `T.halo` and `T.blend`.
+6. Check it at several times and seasons with the preview's `?at=`.
 
 ## Working on the code
 

@@ -15,7 +15,7 @@ window.HomePixels = (function () {
   function lighten(c, amount) { return mix(c, [255, 255, 255], amount); }
   function darken(c, amount) { return mix(c, [0, 0, 0], amount); }
 
-  // Draw a w x h pixel picture with draw(set), then scale it up by PX with hard edges.
+  // Draw a w x h pixel picture with draw(set, w, h, blend), then scale it up by PX with hard edges.
   function pixelCanvas(w, h, draw) {
     var small = document.createElement('canvas');
     small.width = w; small.height = h;
@@ -27,7 +27,14 @@ window.HomePixels = (function () {
       var i = (y * w + x) * 4;
       d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = c.length > 3 ? c[3] : 255;
     }
-    draw(set, w, h);
+    // Tint what is already there: t = 0 leaves it, 1 replaces it. For soft light and shadow.
+    function blend(x, y, c, t) {
+      x = Math.round(x); y = Math.round(y);
+      if (x < 0 || y < 0 || x >= w || y >= h) return;
+      var i = (y * w + x) * 4;
+      d[i] += (c[0] - d[i]) * t; d[i + 1] += (c[1] - d[i + 1]) * t; d[i + 2] += (c[2] - d[i + 2]) * t;
+    }
+    draw(set, w, h, blend);
     sctx.putImageData(img, 0, 0);
     var big = document.createElement('canvas');
     big.width = w * PX; big.height = h * PX;
