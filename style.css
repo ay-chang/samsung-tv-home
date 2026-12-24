@@ -571,6 +571,11 @@ html, body {
 }
 .toast.show { opacity: 1; transform: translate3d(-50%, 0, 0); }
 
+/* ---------- street (double width; see street.js) ---------- */
+.widget.w-street { width: 836px; padding: 0; background: #0b1030; }
+.st { position: absolute; left: 0; top: 0; width: 836px; height: 340px; }
+.st img { position: absolute; left: 0; top: 0; }
+
 /* ---------- aquarium (double width; see aquarium.js) ---------- */
 .widget.w-aquarium { width: 836px; padding: 0; background: #0c2b4a; }
 .aq { position: absolute; left: 0; top: 0; width: 836px; height: 340px; }

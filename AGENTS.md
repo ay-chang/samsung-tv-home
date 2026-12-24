@@ -105,7 +105,7 @@ cp settings.example.js settings.js
 Ask the person, then fill in `settings.js`:
 - **Name:** for the greeting.
 - **Weather location:** a neighborhood or city name plus coordinates. Look up the coordinates; only they are sent to Open-Meteo. Set `celsius: true` outside the US.
-- **Widgets:** four spaces across the top; `aquarium` takes two. `subway` is NYC only; leave it out elsewhere.
+- **Widgets:** four spaces across the top; `aquarium` and `street` take two each. `street: '...'` sets the name on the street scene's sign. `subway` is NYC only; leave it out elsewhere.
 - **Subway stops**, NYC only: MTA GTFS stop ids from `stops.txt` in the MTA's static GTFS feed, with an `N` or `S` suffix for direction, and which feed carries the line (the feeds are listed in `settings.example.js`). Check a stop id by downloading the feed and confirming the id appears in it.
 - **Teams:** ESPN league path and team abbreviation. Check one with `curl https://site.api.espn.com/apis/site/v2/sports/<league>/teams/<abbr>`.
 - **Markets:** Yahoo Finance symbols.
@@ -152,6 +152,7 @@ Samsung doesn't let any app start at power-on or take over the Home button. This
 - **Slow hardware.** The TU7000 has a weak CPU, and every redraw costs 10–60 ms:
   - Widgets only redraw during a pause in key presses (`whenIdle` in `widgets.js`).
   - Avoid full-screen per-frame canvas drawing, blurred shadows, and large overlays.
+- **Animated scenes** (`aquarium.js`, `street.js`): each has `build(box, opts)` and `update(box)`, and is listed in `SCENES` and `CATALOG` in `widgets.js`. They are built once and never re-rendered.
 - **Animation:** smooth CSS motion, canvases and 3D transforms each become a layer the TU7000 re-combines on every frame. On that TV, 10 smoothly swimming fish took it from 60 to ~30 fps. The aquarium instead:
   - uses images;
   - moves them with 2D transforms in one-pixel steps from a single 8-per-second timer;
@@ -159,6 +160,7 @@ Samsung doesn't let any app start at power-on or take over the Home button. This
 - **Preview first.** Run `python3 preview/server.py 5178` and open http://localhost:5178:
   - Arrow keys, Enter and Backspace act as the remote.
   - `?widgets=a,b` picks widgets.
+  - `?at=2026-12-23T17:30` shows the street scene at that time.
   - The preview proxy only forwards to hosts listed in `ALLOWED`. Keep that list in sync with `config.xml`.
 - **Measuring on the TV.** The TV's web inspector is blocked. Make a test build that POSTs timings to a small HTTP server on the computer, adding that server's address as an `<access>` origin in the test build only.
 - **New data sources:** add the origin to `config.xml` and to `ALLOWED` in `preview/server.py`. Prefer sources that need no account or API key.

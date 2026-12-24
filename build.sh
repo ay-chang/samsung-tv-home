@@ -18,7 +18,7 @@ cd "$(dirname "$0")"
 # Only the files the TV needs go into the package.
 rm -rf build
 mkdir build
-cp config.xml index.html style.css app.js widgets.js aquarium.js icon.png build/
+cp config.xml index.html style.css app.js widgets.js pixels.js aquarium.js street.js icon.png build/
 cp -R art build/art
 if [ -f settings.js ]; then
   cp settings.js build/
