@@ -31,7 +31,7 @@ window.HomePresets = function (kit) {
   function ready() {
     var now = kit.current(), extra = kit.settings || [];
     function add(p) {
-      if (p.current || !p.name || data.list.length >= MAX || nameTaken(p.name, -1)) return;
+      if (!p.name || data.list.length >= MAX || nameTaken(p.name, -1)) return;
       data.list.push(copy(kit.resolve({ widgets: p.widgets || now.widgets, favorites: p.favorites || now.favorites }), p.name));
     }
     if (data) {
@@ -41,6 +41,10 @@ window.HomePresets = function (kit) {
       if (!fresh.length && data.offered) return;
       fresh.forEach(add);
       data.offered = offered.concat(fresh.map(function (p) { return p.name; }));
+      // A new widgets list in settings.js may be one of these: tick the one on screen.
+      if (!data.list[data.active] || !same(data.list[data.active], now)) {
+        data.list.forEach(function (p, i) { if (same(p, now)) data.active = i; });
+      }
       keep();
       return;
     }

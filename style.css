@@ -293,16 +293,15 @@ html, body {
 /* headlines */
 .stories { margin-top: 10px; }
 .story { margin-top: 14px; }
-.story .st {
-  font-size: 22px;
-  line-height: 1.27;
+.story .s-title {
+  font-size: 21px;
+  line-height: 26px;
   color: #fff;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.story .sm { margin-top: 3px; font-size: 16px; color: rgba(245, 242, 236, 0.5); }
 
 /* the Widgets tile's glyph: four small squares */
 .tile.action .glyph.squares { display: inline-block; width: 30px; height: 30px; margin-right: 16px; }

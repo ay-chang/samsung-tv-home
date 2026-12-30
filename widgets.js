@@ -55,7 +55,7 @@ window.HomeWidgets = function (kit) {
     { id: 'subway', name: 'Subway', about: SUBWAY.title + ' trains (' + subwayRoutes.join(', ') + ')' },
     { id: 'scores', name: 'Scores', about: TEAMS.map(function (t) { return t.name || t.abbr.toUpperCase(); }).join(', ') },
     { id: 'markets', name: 'Markets', about: listText(SYMBOLS.map(function (s) { return s[1]; })) },
-    { id: 'headlines', name: 'Headlines', about: 'Top stories from The New York Times' },
+    { id: 'headlines', name: 'Top stories', about: 'The latest from The New York Times' },
     { id: 'week', name: '7-day forecast', about: 'Highs and lows for the week ahead' },
     { id: 'sun', name: 'Sun & moon', about: 'Sunrise, sunset and the moon phase' },
     { id: 'aquarium', name: 'Aquarium', about: 'Pixel fish swimming around (double width)', size: 2 },
@@ -121,13 +121,6 @@ window.HomeWidgets = function (kit) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function sameDay(a, b) { return ymd(new Date(a)) === ymd(new Date(b)); }
-  function ago(t) {
-    var min = Math.max(0, Math.round((Date.now() - t) / 60000));
-    if (min < 1) return 'just now';
-    if (min < 60) return min + ' min ago';
-    var h = Math.round(min / 60);
-    return h < 24 ? h + 'h ago' : kit.relativeTime(t);
-  }
   function label(text, aside) {
     return '<div class="w-label">' + text + (aside ? '<span class="aside">' + aside + '</span>' : '') + '</div>';
   }
@@ -912,12 +905,11 @@ window.HomeWidgets = function (kit) {
 
   function renderHeadlines() {
     var d = SOURCES.headlines.data;
-    var html = label('Headlines', 'The New York Times');
+    var html = label('Top stories', 'The New York Times');
     if (!d) return html + emptyNote('Stories show up once the TV is online.');
     html += '<div class="stories">';
     d.items.slice(0, 3).forEach(function (it) {
-      html += '<div class="story"><div class="st">' + esc(it.title) + '</div>' +
-        (it.t ? '<div class="sm">' + ago(it.t) + '</div>' : '') + '</div>';
+      html += '<div class="story"><div class="s-title">' + esc(it.title) + '</div></div>';
     });
     return html + '</div>';
   }
