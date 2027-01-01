@@ -96,7 +96,7 @@ window.HomeSpotify = function (kit) {
     ask('?additional_types=track,episode', function (err, p) {
       if (err) { fail(err); return; }
       if (p && p.is_playing && p.item) {
-        var now = song(p.item, 172);
+        var now = song(p.item, 190);
         now.where = p.device ? p.device.name : '';
         now.length = p.item.duration_ms;
         now.pos = p.progress_ms || 0;
@@ -130,11 +130,17 @@ window.HomeSpotify = function (kit) {
    * The box is only redrawn when the song changes; in between just the bar and time move. */
 
   var LOGO = '<img class="sp-logo" src="art/spotify.svg" width="87" height="26">';
+  // spotify: { header: false } in settings.js leaves out the logo and device name, for a bigger cover.
+  var PLAIN = ((window.HOME_SETTINGS || {}).spotify || {}).header === false;
+  var COVER = PLAIN ? 190 : 172;
   var data = null, live = null, timer = null;
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function time(ms) { var s = Math.max(0, Math.floor(ms / 1000)), m = s % 60; return Math.floor(s / 60) + ':' + (m < 10 ? '0' : '') + m; }
-  function head(aside) { return '<div class="sp-head">' + LOGO + '<span>' + esc(aside) + '</span></div>'; }
+  function head(aside) {
+    if (PLAIN) return '<div class="w-label">' + esc(aside || 'Spotify') + '</div>';
+    return '<div class="sp-head">' + LOGO + '<span>' + esc(aside) + '</span></div>';
+  }
   function art(s, size) {
     return '<div class="sp-art" style="width:' + size + 'px;height:' + size + 'px">' +
       (s.art ? '<img src="' + esc(s.art) + '" width="' + size + '" height="' + size + '">' : '') + '</div>';
@@ -156,7 +162,7 @@ window.HomeSpotify = function (kit) {
       if (data && data.signIn) {
         box.innerHTML = head('') + note(data.signIn === 'again' ? 'Time to sign in again:<br>run spotify_login.py on your computer.' : 'Sign in with spotify_login.py on your computer to see your music.');
       } else if (n) {
-        box.innerHTML = head(n.where) + '<div class="sp-now">' + art(n, 172) + '<div class="sp-text"><div class="sp-title">' + esc(n.title) +
+        box.innerHTML = (PLAIN ? '<div class="sp-now plain">' : head(n.where) + '<div class="sp-now">') + art(n, COVER) + '<div class="sp-text"><div class="sp-title">' + esc(n.title) +
           '</div><div class="sp-by">' + esc(n.by) + '</div></div></div><div class="sp-bar"><div></div></div>' +
           '<div class="sp-times"><span></span><span>' + time(n.length) + '</span></div>';
       } else if (list.length) {

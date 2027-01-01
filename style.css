@@ -315,11 +315,15 @@ html, body {
 .sp-now .sp-title, .sp-now .sp-by { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
 .sp-now .sp-title { -webkit-line-clamp: 3; font-size: 24px; line-height: 29px; font-weight: 700; color: #fff; }
 .sp-now .sp-by { -webkit-line-clamp: 2; margin-top: 8px; font-size: 19px; line-height: 24px; color: rgba(245, 242, 236, 0.65); }
+.sp-now.plain { margin-top: 12px; height: 190px; }
+.sp-now.plain .sp-title { -webkit-line-clamp: 4; font-size: 23px; line-height: 27px; }
+.sp-now.plain .sp-by { -webkit-line-clamp: 3; font-size: 18px; line-height: 22px; }
+.plain + .sp-bar { margin-top: 36px; }
 .sp-bar { margin-top: 26px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
 .sp-bar div { height: 6px; width: 0; border-radius: 3px; background: #fff; }
 .sp-times { display: flex; justify-content: space-between; margin-top: 9px; font-size: 17px; line-height: 20px; color: rgba(245, 242, 236, 0.55); }
 .sp-row { display: flex; align-items: center; margin-top: 20px; height: 64px; }
-.sp-head + .sp-row { margin-top: 26px; }
+.sp-head + .sp-row, .w-label + .sp-row { margin-top: 26px; }
 .sp-row .sp-title, .sp-row .sp-by { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-row .sp-title { font-size: 22px; color: #fff; }
 .sp-row .sp-by { margin-top: 2px; font-size: 18px; color: rgba(245, 242, 236, 0.6); }
