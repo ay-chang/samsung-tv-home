@@ -19,6 +19,7 @@
     <access origin="https://accounts.spotify.com" subdomains="false"/>
     <access origin="https://api.spotify.com" subdomains="false"/>
     <access origin="https://scdn.co" subdomains="true"/>
+    <access origin="https://spotifycdn.com" subdomains="true"/>
     <tizen:profile name="tv-samsung"/>
     <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
 </widget>

@@ -308,20 +308,22 @@ html, body {
 .sp-logo { flex: none; display: block; }
 .sp-head span { margin-left: 20px; font-size: 18px; line-height: 26px; letter-spacing: 1px; color: rgba(245, 242, 236, 0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-art { flex: none; margin-right: 20px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-.sp-art img { display: block; }
+.sp-art img { display: block; width: 100%; height: 100%; }
 .sp-text { flex: 1; min-width: 0; }
-.sp-now { display: flex; align-items: center; margin-top: 26px; height: 172px; }
-.sp-now .sp-art { border-radius: 8px; }
-.sp-now .sp-title, .sp-now .sp-by { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
-.sp-now .sp-title { -webkit-line-clamp: 3; font-size: 24px; line-height: 29px; font-weight: 700; color: #fff; }
-.sp-now .sp-by { -webkit-line-clamp: 2; margin-top: 8px; font-size: 19px; line-height: 24px; color: rgba(245, 242, 236, 0.65); }
-.sp-now.plain { margin-top: 12px; height: 190px; }
-.sp-now.plain .sp-title { -webkit-line-clamp: 4; font-size: 23px; line-height: 27px; }
-.sp-now.plain .sp-by { -webkit-line-clamp: 3; font-size: 18px; line-height: 22px; }
-.plain + .sp-bar { margin-top: 36px; }
-.sp-bar { margin-top: 26px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+/* playing: cover and record, song, then the bar and times at the bottom edge */
+.sp-now { position: absolute; left: 30px; top: 64px; width: 346px; height: 258px; }
+.sp-now.plain { top: 24px; height: 298px; }
+.sp-now .sp-art { position: absolute; left: 0; top: 0; margin: 0; border-radius: 8px; background: #23242c; }
+.sp-record { position: absolute; left: 0; top: 0; }
+.sp-record img { display: block; image-rendering: pixelated; }
+.sp-label { position: absolute; overflow: hidden; }
+.sp-now .sp-title { position: absolute; left: 0; bottom: 76px; width: 346px; font-size: 26px; line-height: 32px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-now.mid .sp-title { font-size: 23px; }
+.sp-now.long .sp-title { font-size: 24px; line-height: 28px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
+.sp-now .sp-by { position: absolute; left: 0; bottom: 50px; width: 346px; font-size: 20px; line-height: 25px; color: rgba(255, 255, 255, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-bar { position: absolute; left: 0; bottom: 28px; width: 346px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
 .sp-bar div { height: 6px; width: 0; border-radius: 3px; background: #fff; }
-.sp-times { display: flex; justify-content: space-between; margin-top: 9px; font-size: 17px; line-height: 20px; color: rgba(245, 242, 236, 0.55); }
+.sp-times { position: absolute; left: 0; bottom: 0; width: 346px; display: flex; justify-content: space-between; font-size: 17px; line-height: 20px; color: rgba(255, 255, 255, 0.65); }
 .sp-row { display: flex; align-items: center; margin-top: 20px; height: 64px; }
 .sp-head + .sp-row, .w-label + .sp-row { margin-top: 26px; }
 .sp-row .sp-title, .sp-row .sp-by { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
