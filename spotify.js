@@ -262,7 +262,8 @@ window.HomeSpotify = function (kit) {
 
   /* ---------------- the animated part beside the cover ----------------
    * Five looks, a different one for each song: a record, a cassette, equalizer bars, a cat in
-   * headphones and a night drive. Each is a strip of pixel pictures shown one at a time. */
+   * headphones and a car at sunset. Each is a strip of pixel pictures shown one at a time, and
+   * sits straight on the square's colour: one object, no background of its own. */
 
   var NAMES = ['record', 'cassette', 'bars', 'cat', 'drive'];
   var LOOK_KEY = 'home.spotify.look.v1';
@@ -393,10 +394,10 @@ window.HomeSpotify = function (kit) {
           // Whole numbers of waves, so that the last picture leads back to the first.
           var v = 0.5 + 0.24 * Math.sin(t * (1 + b % 3) + b * 1.9) + 0.14 * Math.sin(t * (4 - b % 2) + b * 2.7) - Math.abs(b - 2) * 0.05;
           var on = Math.max(1, Math.min(rows, Math.round(v * rows)));
-          for (var r = 0; r < rows; r++) {
+          for (var r = 0; r < on; r++) {
             var c = P.mix(col.main, col.second, r / (rows - 1));
             if (r === on - 1) c = P.lighten(c, 0.35);
-            rect(set, b * 6, H - 2 - r * 3, 5, 2, r < on ? c : P.mix(col.dark, [255, 255, 255], 0.07));
+            rect(set, b * 6, H - 2 - r * 3, 5, 2, c);
           }
         }
       });
@@ -441,41 +442,30 @@ window.HomeSpotify = function (kit) {
       return { box: cat.box, w: W * px, h: H * px, low: true, go: function (b) { cat.go(b % 16); } };
     },
 
-    drive: function (size, col) {
-      var px = P.PX, W = 38, H = size / px, hz = Math.round(H * 0.58), mid = (W - 1) / 2;
-      var night = P.mix(col.dark, [10, 10, 26], 0.5), road = film(W, H, px, 8, function (set, f) {
-        var x, y;
-        for (y = 0; y < hz; y++) for (x = 0; x < W; x++) set(x, y, P.dither(x, y, y / hz % 0.25 * 4) ? P.mix(night, col.main, Math.min(1, (Math.floor(y / hz * 4) + 1) / 5)) : P.mix(night, col.main, Math.floor(y / hz * 4) / 5));
-        [[4, 3], [12, 6], [31, 4], [25, 2], [35, 9], [7, 11]].forEach(function (s, i) { if (s[1] < hz - 12) set(s[0], s[1], i === 2 && f < 2 ? night : [235, 235, 250]); });
-        var r = Math.round(H * 0.25), sy = hz - Math.round(r * 0.45);                       // the sun, with gaps near the horizon
-        for (y = sy - r; y < hz; y++) for (x = 0; x < W; x++) {
-          var dx = x - mid, dy = y - sy;
-          if (dx * dx + dy * dy <= r * r + 1 && !(dy > -1 && (hz - y) % 3 === 0)) set(x, y, P.mix(P.lighten(col.second, 0.3), col.second, (dy + r) / (r * 1.5)));
+    drive: function (size, col) { // a car from behind, in front of a setting sun
+      var W = 38, H = 37, px = size >= H * P.PX ? P.PX : 3, mid = 18.5, FR = 16;
+      var body = col.main, low = P.darken(body, 0.3), hi = P.lighten(body, 0.35), glass = [26, 30, 44], glint = [82, 92, 116];
+      var chrome = [206, 206, 216], tyre = [16, 16, 21], lane = P.mix(col.main, [255, 255, 255], 0.5);
+      var car = film(W, H, px, FR, function (set, f) {
+        var x, y, T = H - 22 + (f % 8 === 3 ? 1 : 0); // a little bounce
+        for (y = 0; y < 31; y++) for (x = 0; x < W; x++) {
+          var dx = x - mid, dy = y - 16, gap = y > 12 && (y - 13 - (f >> 2) + 4) % 4 === 0; // gaps that drift down the sun
+          if (dx * dx + dy * dy <= 262 && !gap) set(x, y, P.mix(P.lighten(col.second, 0.35), col.second, y / 30));
         }
-        for (x = 0; x < W; x++) {                                                           // hills
-          var hill = Math.round(2.2 + 2 * Math.sin(x * 0.42 + 1) + 1.5 * Math.sin(x * 0.9) + Math.abs(x - mid) * 0.12);
-          for (y = 0; y < hill; y++) set(x, hz - 1 - y, P.darken(night, 0.35));
-        }
-        for (y = hz; y < H; y++) {
-          var d = (y - hz + 1) / (H - hz), wide = 2 + d * 15, z = (1 / d + f / 8 * 1) ;
-          var band = ((1.6 / d + f / 8) % 1 + 1) % 1;
-          for (x = 0; x < W; x++) {
-            var off = Math.abs(x - mid), c = off < wide ? [30, 30, 40] : band < 0.5 ? P.mix(night, col.main, 0.22) : P.mix(night, col.main, 0.38);
-            if (off >= wide && off < wide + 1 + d) c = P.lighten(col.main, 0.25);
-            if (off < 0.4 + d * 0.7 && band < 0.5) c = [236, 226, 190];
-            set(x, y, c);
-          }
-        }
-        // the car from behind, a little bounce in it
-        var cy = H - 12 + (f === 3 ? 1 : 0), body = P.mix(col.second, [20, 20, 26], 0.25), cx = Math.round(mid) - 8;
-        rect(set, cx + 4, cy, 9, 1, body); rect(set, cx + 3, cy + 1, 11, 3, [24, 26, 38]); rect(set, cx + 3, cy + 1, 1, 3, body); rect(set, cx + 13, cy + 1, 1, 3, body);
-        rect(set, cx + 1, cy + 4, 15, 4, body); rect(set, cx, cy + 5, 17, 2, body);
-        rect(set, cx + 1, cy + 5, 4, 2, [255, 64, 64]); rect(set, cx + 12, cy + 5, 4, 2, [255, 64, 64]);
-        rect(set, cx + 7, cy + 5, 3, 2, [230, 228, 216]);
-        rect(set, cx + 1, cy + 8, 15, 1, P.darken(body, 0.5)); rect(set, cx + 1, cy + 9, 3, 2, [10, 10, 14]); rect(set, cx + 13, cy + 9, 3, 2, [10, 10, 14]);
+        function row(y, half, v) { rect(set, mid + 0.5 - half, T + y, half * 2, 1, v); }
+        for (y = 0; y < 7; y++) row(y, 8 + Math.floor(y * 0.6), y ? body : hi);
+        for (y = 1; y < 6; y++) { row(y, 6 + Math.floor(y * 0.6), glass); set(18 - y, T + y, glint); set(19 - y, T + y, glint); }
+        row(7, 14, hi); row(8, 14, body);
+        for (y = 9; y < 15; y++) row(y, 15, y < 12 ? body : low);
+        [5, 26].forEach(function (x) { rect(set, x, T + 9, 7, 3, [255, 66, 62]); rect(set, x + 1, T + 10, 3, 1, [255, 176, 160]); });
+        rect(set, 15, T + 9, 8, 3, [238, 234, 222]); rect(set, 16, T + 10, 6, 1, [110, 106, 116]); // number plate
+        row(15, 16, chrome); row(16, 16, P.darken(chrome, 0.35));
+        rect(set, 10, T + 17, 18, 1, [22, 22, 28]);
+        rect(set, 4, H - 5, 6, 4, tyre); rect(set, 28, H - 5, 6, 4, tyre);
+        rect(set, 18, H - 4 + (f >> 1) % 4, 2, 2, lane);                                          // the road rushing by
+        rect(set, f % 4 < 2 ? 1 : 0, H - 1, 3, 1, lane); rect(set, f % 4 < 2 ? 34 : 35, H - 1, 3, 1, lane);
       });
-      road.box.style.borderRadius = '8px';
-      return { box: road.box, w: W * px, h: size, go: function (b) { road.go(b % 8); } };
+      return { box: car.box, w: W * px, h: H * px, low: true, go: function (b) { car.go(b % FR); } };
     }
   };
 
@@ -485,7 +475,7 @@ window.HomeSpotify = function (kit) {
     var now = box.querySelector('.sp-now'), size = now.querySelector('.sp-art').offsetWidth, n = data.now;
     tones = c;
     var p = DRAW[lookFor(n ? n.id : '')](size, {
-      main: rgbOf(c.a[0], Math.min(c.a[1], 0.75), 0.46), second: rgbOf(c.b[0], Math.min(c.b[1], 0.8), 0.72), dark: rgbOf(c.a[0], Math.min(c.a[1], 0.6), 0.12)
+      main: rgbOf(c.a[0], Math.min(c.a[1], 0.75), 0.46), second: rgbOf(c.b[0], Math.min(c.b[1], 0.8), 0.72)
     });
     if (p.left === undefined) { // in the middle of the room that is left, or standing at the bottom
       p.left = size + Math.max(12, Math.round((346 - size - p.w) / 2 + 4));
