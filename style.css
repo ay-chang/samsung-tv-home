@@ -304,21 +304,22 @@ html, body {
 }
 
 /* spotify (album covers are shown whole and uncovered, as Spotify asks) */
-.sp-head { display: flex; justify-content: space-between; align-items: center; height: 30px; }
+.sp-head { display: flex; justify-content: space-between; align-items: center; height: 26px; }
 .sp-logo { flex: none; display: block; }
-.sp-head span { margin-left: 20px; font-size: 18px; letter-spacing: 1px; color: rgba(245, 242, 236, 0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sp-art { flex: none; margin-right: 18px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.sp-head span { margin-left: 20px; font-size: 18px; line-height: 26px; letter-spacing: 1px; color: rgba(245, 242, 236, 0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-art { flex: none; margin-right: 20px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .sp-art img { display: block; }
 .sp-text { flex: 1; min-width: 0; }
-.sp-now { display: flex; align-items: center; margin-top: 22px; height: 148px; }
+.sp-now { display: flex; align-items: center; margin-top: 26px; height: 172px; }
 .sp-now .sp-art { border-radius: 8px; }
-.sp-now .sp-title, .sp-now .sp-by { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
-.sp-now .sp-title { -webkit-line-clamp: 3; font-size: 25px; line-height: 30px; font-weight: 700; color: #fff; }
-.sp-now .sp-by { -webkit-line-clamp: 2; margin-top: 6px; font-size: 20px; line-height: 25px; color: rgba(245, 242, 236, 0.65); }
-.sp-bar { margin-top: 28px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+.sp-now .sp-title, .sp-now .sp-by { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
+.sp-now .sp-title { -webkit-line-clamp: 3; font-size: 24px; line-height: 29px; font-weight: 700; color: #fff; }
+.sp-now .sp-by { -webkit-line-clamp: 2; margin-top: 8px; font-size: 19px; line-height: 24px; color: rgba(245, 242, 236, 0.65); }
+.sp-bar { margin-top: 26px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
 .sp-bar div { height: 6px; width: 0; border-radius: 3px; background: #fff; }
-.sp-times { display: flex; justify-content: space-between; margin-top: 8px; font-size: 17px; color: rgba(245, 242, 236, 0.55); }
-.sp-row { display: flex; align-items: center; margin-top: 18px; height: 64px; }
+.sp-times { display: flex; justify-content: space-between; margin-top: 9px; font-size: 17px; line-height: 20px; color: rgba(245, 242, 236, 0.55); }
+.sp-row { display: flex; align-items: center; margin-top: 20px; height: 64px; }
+.sp-head + .sp-row { margin-top: 26px; }
 .sp-row .sp-title, .sp-row .sp-by { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-row .sp-title { font-size: 22px; color: #fff; }
 .sp-row .sp-by { margin-top: 2px; font-size: 18px; color: rgba(245, 242, 236, 0.6); }

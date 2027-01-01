@@ -96,7 +96,7 @@ window.HomeSpotify = function (kit) {
     ask('?additional_types=track,episode', function (err, p) {
       if (err) { fail(err); return; }
       if (p && p.is_playing && p.item) {
-        var now = song(p.item, 148);
+        var now = song(p.item, 172);
         now.where = p.device ? p.device.name : '';
         now.length = p.item.duration_ms;
         now.pos = p.progress_ms || 0;
@@ -129,7 +129,7 @@ window.HomeSpotify = function (kit) {
   /* ---------------- drawing ----------------
    * The box is only redrawn when the song changes; in between just the bar and time move. */
 
-  var LOGO = '<img class="sp-logo" src="art/spotify.svg" width="100" height="30">';
+  var LOGO = '<img class="sp-logo" src="art/spotify.svg" width="87" height="26">';
   var data = null, live = null, timer = null;
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -156,7 +156,7 @@ window.HomeSpotify = function (kit) {
       if (data && data.signIn) {
         box.innerHTML = head('') + note(data.signIn === 'again' ? 'Time to sign in again:<br>run spotify_login.py on your computer.' : 'Sign in with spotify_login.py on your computer to see your music.');
       } else if (n) {
-        box.innerHTML = head(n.where) + '<div class="sp-now">' + art(n, 148) + '<div class="sp-text"><div class="sp-title">' + esc(n.title) +
+        box.innerHTML = head(n.where) + '<div class="sp-now">' + art(n, 172) + '<div class="sp-text"><div class="sp-title">' + esc(n.title) +
           '</div><div class="sp-by">' + esc(n.by) + '</div></div></div><div class="sp-bar"><div></div></div>' +
           '<div class="sp-times"><span></span><span>' + time(n.length) + '</span></div>';
       } else if (list.length) {
@@ -201,7 +201,7 @@ window.HomeSpotify = function (kit) {
     if (kind === 'empty') return { recent: [] };
     if (kind === 'recent') return { recent: list };
     var s = list[kind === 'long' ? 1 : 0];
-    return { recent: list, now: { id: s.id, title: s.title, by: s.by, art: s.art, where: 'Kitchen speaker', length: 222000, pos: 71000, t: Date.now() } };
+    return { recent: list, now: { id: s.id, title: s.title, by: s.by, art: s.art, where: 'iPhone', length: 222000, pos: 71000, t: Date.now() } };
   }
 
   return { build: function () {}, update: update, fetch: fetch, every: every,
