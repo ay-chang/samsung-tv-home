@@ -266,17 +266,33 @@ window.HomeSpotify = function (kit) {
    * sits straight on the square's colour: one object, no background of its own. */
 
   var NAMES = ['record', 'cassette', 'bars', 'cat', 'drive'];
+  var EXTRA = ['bracelet', 'butterfly', 'letter']; // for certain artists, see ARTISTS
   var LOOK_KEY = 'home.spotify.look.v1';
-  var LOOKS = (((window.HOME_SETTINGS || {}).spotify || {}).looks || NAMES).filter(function (x) { return NAMES.indexOf(x) !== -1; });
+  var LOOKS = (((window.HOME_SETTINGS || {}).spotify || {}).looks || NAMES).filter(function (x) { return NAMES.concat(EXTRA).indexOf(x) !== -1; });
   if (!LOOKS.length) LOOKS = NAMES;
   var wanted = !kit.onTV && /[?&]look=(\w+)/.exec(location.search); // preview only: ?look=cat
+  // Looks kept for certain artists: spotify: { artists: { 'Name': 'bracelet' } } in settings.js.
+  var ARTISTS = ((window.HOME_SETTINGS || {}).spotify || {}).artists || {};
+  // look: on screen now; last: the last one from the ordinary round, to carry on from.
   var turnOf = kit.load(LOOK_KEY, null) || { song: '', look: '' };
 
-  function nextLook(by) { return LOOKS[(LOOKS.indexOf(turnOf.look) + by + LOOKS.length * 2) % LOOKS.length]; }
-  function lookFor(song) { // the same song keeps its look
-    if (wanted && NAMES.indexOf(wanted[1]) !== -1) { turnOf.look = wanted[1]; wanted = null; turnOf.song = song; }
-    if (turnOf.song !== song || LOOKS.indexOf(turnOf.look) === -1) {
-      turnOf = { song: song, look: turnOf.look ? nextLook(1) : LOOKS[0] };
+  function specialFor(n) { // the first artist on the song who has one
+    var found = '';
+    String(n.by).split(', ').forEach(function (name) {
+      Object.keys(ARTISTS).forEach(function (k) {
+        if (!found && k.toLowerCase() === name.toLowerCase() && EXTRA.concat(NAMES).indexOf(ARTISTS[k]) !== -1) found = ARTISTS[k];
+      });
+    });
+    return found;
+  }
+  function looksFor(n) { var x = specialFor(n); return x && LOOKS.indexOf(x) === -1 ? [x].concat(LOOKS) : LOOKS; }
+
+  function lookFor(n) { // the same song keeps its look
+    if (wanted && NAMES.concat(EXTRA).indexOf(wanted[1]) !== -1) { turnOf = { song: n.id, look: wanted[1], last: '' }; wanted = null; return turnOf.look; }
+    if (turnOf.song !== n.id || !DRAW[turnOf.look]) {
+      var last = turnOf.last || (LOOKS.indexOf(turnOf.look) !== -1 ? turnOf.look : ''), special = specialFor(n);
+      if (!special) last = LOOKS[(LOOKS.indexOf(last) + 1) % LOOKS.length];
+      turnOf = { song: n.id, look: special || last, last: last };
       kit.save(LOOK_KEY, turnOf);
     }
     return turnOf.look;
@@ -284,8 +300,10 @@ window.HomeSpotify = function (kit) {
 
   // Left and right while the square is highlighted: another look for this song.
   function change(by) {
-    if (!prop || LOOKS.length < 2) return;
-    turnOf.look = nextLook(by);
+    var list = prop && data.now ? looksFor(data.now) : [];
+    if (list.length < 2) return;
+    turnOf.look = list[(list.indexOf(turnOf.look) + by + list.length) % list.length];
+    if (LOOKS.indexOf(turnOf.look) !== -1) turnOf.last = turnOf.look;
     kit.save(LOOK_KEY, turnOf);
     prop.box.parentNode.removeChild(prop.box);
     prop = null;
@@ -466,17 +484,129 @@ window.HomeSpotify = function (kit) {
         rect(set, f % 4 < 2 ? 1 : 0, H - 1, 3, 1, lane); rect(set, f % 4 < 2 ? 34 : 35, H - 1, 3, 1, lane);
       });
       return { box: car.box, w: W * px, h: H * px, low: true, go: function (b) { car.go(b % FR); } };
+    },
+
+    bracelet: function (size, col, song) { // a friendship bracelet: its letter beads spell the song
+      var W = 38, H = 32, px = size >= H * P.PX ? P.PX : 3, FONT = window.HomeStreet.letters, STEP = 5;
+      var beads = beadText(song.title) || beadText(song.by) || '', cx = 18.5, cy = 15, a = 15, b = 9, gap = Math.PI * 2 / 15;
+      var colours = [[255, 143, 177], [255, 211, 110], [142, 220, 190], [140, 190, 255], [200, 160, 255]];
+      beads = ('*' + beads.split(' ').join('*') + '*~~~~~~~~~~~~~').slice(0, Math.max(15, beads.length + 3)).split(''); // * heart, ~ plain bead
+      var N = beads.length, ring = film(W, H, px, N * STEP, function (set, f) {
+        var i, k, y, x;
+        for (i = 0; i < 40; i++) { var q = Math.PI * (1 + i / 40); set(cx + Math.cos(q) * a, cy + Math.sin(q) * b, [235, 225, 215]); } // the cord
+        var list = [];
+        for (k = 0; k < N; k++) {                 // beads come round from the back, one after another
+          var at = ((k * STEP - f) % (N * STEP) + N * STEP) % (N * STEP) / STEP; // 0..N, how far along the loop
+          if (at > N / 2) at -= N;
+          if (Math.abs(at) <= 7.5) list.push({ k: k, t: at * gap });
+        }
+        list.sort(function (m, n) { return Math.cos(m.t) - Math.cos(n.t); });     // the front ones last
+        list.forEach(function (m) {
+          var near = Math.cos(m.t), X = cx + Math.sin(m.t) * a, Y = cy + near * b, kind = beads[m.k], c = colours[m.k % 5];
+          if (near < 0.25 || kind === '~') {
+            var r = near < 0.25 ? 1.6 : 2.6;
+            disc(set, X, Y, r, r, near < 0 ? P.darken(c, 0.4) : c);
+            if (r > 2) set(X - 1, Y - 1, P.lighten(c, 0.6));
+            return;
+          }
+          var half = near > 0.62 ? 3 : 2, left = Math.round(X) - half, top = Math.round(Y) - 3;
+          if (kind === '*') {
+            ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'].forEach(function (line, r) {
+              for (x = 0; x < 7; x++) if (line[x] === '1' && (half === 3 || (x > 0 && x < 6))) set(Math.round(X) - 3 + x, top + r, r < 2 && x === 1 ? [255, 200, 214] : [255, 92, 128]);
+            });
+            return;
+          }
+          for (y = 0; y < 7; y++) for (x = 0; x <= half * 2; x++) {
+            if ((y === 0 || y === 6) && (x === 0 || x === half * 2)) continue;
+            set(left + x, top + y, y === 6 || x === half * 2 ? [214, 205, 196] : [255, 250, 242]);
+          }
+          if (half === 3) for (y = 0; y < 5; y++) for (x = 0; x < 3; x++) if (+FONT[kind][y] & (4 >> x)) set(left + 2 + x, top + 1 + y, [58, 42, 66]);
+        });
+        sparkle(set, 4, 3, f); sparkle(set, 33, 5, f + 4); sparkle(set, 19, 13, f + 8);
+      });
+      return { box: ring.box, w: W * px, h: H * px, go: function (b) { ring.go(b % (N * STEP)); } };
+    },
+
+    butterfly: function (size) { // purple, flapping slowly, with small stars round it
+      var W = 38, H = 36, px = size >= H * P.PX ? P.PX : 3, OPEN = [1, 1, 0.94, 0.8, 0.58, 0.4, 0.4, 0.58, 0.8, 0.94, 1, 1, 1, 1, 1, 1];
+      var edge = [62, 28, 104], deep = [126, 72, 214], light = [190, 140, 255], pale = [238, 220, 255];
+      var fly = film(W, H, px, 16, function (set, f) {
+        var open = OPEN[f], lift = f > 2 && f < 9 ? -1 : 0, cx = 18.5, cy = 18 + lift;
+        for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+          var u = Math.abs(x - cx) / open, v = y - cy, best = 9;
+          // upper wing, leaning up and out; lower wing, smaller and rounder
+          var dx = u - 9.2, dy = v + 6.2, p = (dx * 0.8 - dy * 0.6) / 9.6, q = (dx * 0.6 + dy * 0.8) / 6.9, r1 = Math.sqrt(p * p + q * q);
+          var ex = u - 7, ey = v - 7.4, r2 = Math.sqrt(ex * ex / 46 + ey * ey / 40);
+          best = Math.min(r1, r2);
+          if (best > 1) continue;
+          var c = best > 0.84 ? edge : P.mix(light, deep, Math.min(1, best * 1.1));
+          if (r1 <= 0.84 && Math.abs(dx * 0.6 + dy * 0.8 + 0.6) < 0.5 && u > 3) c = edge;     // a vein
+          if (r1 < 1 && Math.pow(u - 13.6, 2) + Math.pow(v + 9.6, 2) < 3.4) c = pale;          // spots
+          if (r2 < 0.84 && Math.pow(u - 8, 2) + Math.pow(v - 8.4, 2) < 4.4) c = pale;
+          set(x, y, c);
+        }
+        rect(set, 18, 11 + lift, 2, 16, [104, 72, 150]); rect(set, 18, 13 + lift, 1, 12, [140, 106, 190]); rect(set, 18, 9 + lift, 2, 3, [172, 140, 220]);
+        [[17, 8], [16, 7], [15, 6], [14, 5]].forEach(function (p) { set(p[0], p[1] + lift, [172, 140, 220]); set(37 - p[0], p[1] + lift, [172, 140, 220]); });
+        sparkle(set, 3, 30, f); sparkle(set, 34, 29, f + 8); sparkle(set, 19, 3, f + 4);
+      });
+      return { box: fly.box, w: W * px, h: H * px, go: function (b) { fly.go(b % 16); } };
+    },
+
+    letter: function (size, col) { // a love letter tied with a bow, hearts drifting up from it
+      var W = 38, H = 37, px = size >= H * P.PX ? P.PX : 3, FR = 24, paper = [250, 240, 224], fold = [186, 160, 130], shade = [234, 218, 194];
+      var bow = P.mix(col.main, [255, 255, 255], 0.12), dark = P.darken(bow, 0.35), hi = P.lighten(bow, 0.4), pink = [255, 120, 150];
+      var post = film(W, H, px, FR, function (set, f) {
+        var x, y, T = 13, tie = f % 12 < 6 ? 0 : 1;
+        [[10, 0], [25, 12]].forEach(function (h) {                                     // two hearts, half a loop apart
+          var t = (f + h[1]) % FR, hy = 15 - Math.round(t * 0.75), hx = h[0] + [0, 1, 1, 0][(t >> 2) % 4];
+          if (t < 20) ['01010', '11111', '11111', '01110', '00100'].forEach(function (line, r) { for (var k = 0; k < 5; k++) if (line[k] === '1') set(hx + k, hy + r, t > 15 ? P.darken(pink, 0.35) : pink); });
+        });
+        for (y = 0; y < 24; y++) for (x = 1; x < 37; x++) if (!((y === 0 || y === 23) && (x === 1 || x === 36))) set(x, T + y, y === 23 || x === 36 ? fold : paper);
+        for (x = 1; x < 37; x++) {
+          var d = Math.abs(x - 18.5), flap = Math.round(14 - d * 0.76), low = Math.round(13 + d * 0.5);
+          for (y = 1; y < flap; y++) set(x, T + y, shade);
+          set(x, T + flap, fold);
+          if (low > flap + 1 && low < 23) set(x, T + low, fold);
+        }
+        rect(set, 17, T, 4, 24, bow); rect(set, 20, T, 1, 24, dark); rect(set, 1, T + 11, 36, 3, bow); rect(set, 1, T + 13, 36, 1, dark); // ribbon
+        [-1, 1].forEach(function (s) {
+          function X(k) { return s < 0 ? 18 - k : 19 + k; }
+          for (var k = 1; k < 10; k++) {                                                     // loops of the bow
+            var tall = k < 3 ? 1 : k < 8 ? 3 + (k > 4 ? tie : 0) : 2;
+            for (y = -tall; y <= tall; y++) set(X(k), T + 10 + y, Math.abs(y) === tall || k === 9 ? dark : k > 3 && k < 7 && Math.abs(y) < 2 ? P.darken(bow, 0.18) : y === -tall + 1 ? hi : bow);
+          }
+          for (k = 0; k < 8; k++) { rect(set, X(1 + Math.round(k * 0.7)) - (s < 0 ? 1 : 0), T + 13 + k, 3, 1, k === 7 ? dark : bow); } // tails
+        });
+        rect(set, 17, T + 8, 4, 5, hi); rect(set, 17, T + 12, 4, 1, dark);
+      });
+      return { box: post.box, w: W * px, h: H * px, low: true, go: function (b) { post.go(b % FR); } };
     }
   };
+
+  // A song title as beads: no "(feat. …)" or "- Remastered", up to 14 letters, cut between words.
+  function beadText(title) {
+    var t = String(title).replace(/\s*[\(\[].*$/, '').replace(/\s+-\s.*$/, ''), out = '';
+    t = (t.normalize ? t.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : t).toUpperCase().replace(/&/g, ' AND ').replace(/['’]/g, '').replace(/[^A-Z0-9]+/g, ' ').trim();
+    t.split(' ').forEach(function (w) { if (!out) out = w.slice(0, 14); else if (!/!$/.test(out)) out = (out + ' ' + w).length <= 14 ? out + ' ' + w : out + '!'; });
+    return out.replace('!', '');
+  }
+
+  function sparkle(set, x, y, f) { // a small star that twinkles
+    var s = f % 16, c = [255, 246, 214];
+    if (s > 6) return;
+    set(x, y, c);
+    if (s > 0 && s < 6) { set(x - 1, y, c); set(x + 1, y, c); set(x, y - 1, c); set(x, y + 1, c); }
+    if (s === 3) { set(x - 2, y, c); set(x + 2, y, c); set(x, y - 2, c); set(x, y + 2, c); }
+  }
 
   var prop = null, tones = null;
 
   function addProp(box, c) {
-    var now = box.querySelector('.sp-now'), size = now.querySelector('.sp-art').offsetWidth, n = data.now;
+    var now = box.querySelector('.sp-now'), size = now.querySelector('.sp-art').offsetWidth, n = (data && data.now) || { id: '', title: '', by: '' };
     tones = c;
-    var p = DRAW[lookFor(n ? n.id : '')](size, {
+    var p = DRAW[lookFor(n)](size, {
       main: rgbOf(c.a[0], Math.min(c.a[1], 0.75), 0.46), second: rgbOf(c.b[0], Math.min(c.b[1], 0.8), 0.72)
-    });
+    }, n);
     if (p.left === undefined) { // in the middle of the room that is left, or standing at the bottom
       p.left = size + Math.max(12, Math.round((346 - size - p.w) / 2 + 4));
       p.left = Math.min(p.left, 346 - p.w);
