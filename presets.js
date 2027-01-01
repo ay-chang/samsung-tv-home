@@ -38,13 +38,12 @@ window.HomePresets = function (kit) {
       // Presets added to settings.js since: offered once, so a deleted one stays deleted.
       var offered = data.offered || data.list.map(function (p) { return p.name; });
       var fresh = extra.filter(function (p) { return offered.indexOf(p.name) === -1; });
-      if (!fresh.length && data.offered) return;
       fresh.forEach(add);
-      data.offered = offered.concat(fresh.map(function (p) { return p.name; }));
       // A new widgets list in settings.js may be one of these: tick the one on screen.
       if (!data.list[data.active] || !same(data.list[data.active], now)) {
         data.list.forEach(function (p, i) { if (same(p, now)) data.active = i; });
       }
+      data.offered = offered.concat(fresh.map(function (p) { return p.name; }));
       keep();
       return;
     }
