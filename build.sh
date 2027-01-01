@@ -18,7 +18,7 @@ cd "$(dirname "$0")"
 # Only the files the TV needs go into the package.
 rm -rf build
 mkdir build
-cp config.xml index.html style.css app.js widgets.js pixels.js aquarium.js street.js platform.js presets.js icon.png build/
+cp config.xml index.html style.css app.js widgets.js pixels.js aquarium.js street.js platform.js spotify.js presets.js icon.png build/
 cp -R art build/art
 if [ -f settings.js ]; then
   cp settings.js build/
@@ -28,6 +28,7 @@ else
 fi
 
 if [ -f block.js ]; then cp block.js build/; else echo "/* No block of your own: the built-in street is used. */" > build/block.js; fi
+if [ -f spotify-key.js ]; then cp spotify-key.js build/; else echo "/* Not signed in to Spotify (tools/spotify_login.py). */" > build/spotify-key.js; fi
 
 cd build
 "$TIZEN" package -t wgt -s "$PROFILE" -- "$PWD"

@@ -303,6 +303,26 @@ html, body {
   overflow: hidden;
 }
 
+/* spotify (album covers are shown whole and uncovered, as Spotify asks) */
+.sp-head { display: flex; justify-content: space-between; align-items: center; height: 30px; }
+.sp-logo { flex: none; display: block; }
+.sp-head span { margin-left: 20px; font-size: 18px; letter-spacing: 1px; color: rgba(245, 242, 236, 0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-art { flex: none; margin-right: 18px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.sp-art img { display: block; }
+.sp-text { flex: 1; min-width: 0; }
+.sp-now { display: flex; align-items: center; margin-top: 22px; height: 148px; }
+.sp-now .sp-art { border-radius: 8px; }
+.sp-now .sp-title, .sp-now .sp-by { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.sp-now .sp-title { -webkit-line-clamp: 3; font-size: 25px; line-height: 30px; font-weight: 700; color: #fff; }
+.sp-now .sp-by { -webkit-line-clamp: 2; margin-top: 6px; font-size: 20px; line-height: 25px; color: rgba(245, 242, 236, 0.65); }
+.sp-bar { margin-top: 28px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+.sp-bar div { height: 6px; width: 0; border-radius: 3px; background: #fff; }
+.sp-times { display: flex; justify-content: space-between; margin-top: 8px; font-size: 17px; color: rgba(245, 242, 236, 0.55); }
+.sp-row { display: flex; align-items: center; margin-top: 18px; height: 64px; }
+.sp-row .sp-title, .sp-row .sp-by { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-row .sp-title { font-size: 22px; color: #fff; }
+.sp-row .sp-by { margin-top: 2px; font-size: 18px; color: rgba(245, 242, 236, 0.6); }
+
 /* the Widgets tile's glyph: four small squares */
 .tile.action .glyph.squares { display: inline-block; width: 30px; height: 30px; margin-right: 16px; }
 .tile.action .glyph.squares svg { display: block; }
@@ -332,6 +352,8 @@ html, body {
   background: #151821;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
+.picker .panel.tall { top: 56px; }
+.panel.tall .p-row { height: 62px; }
 .p-title { font-size: 48px; font-weight: 700; color: #fff; }
 .p-sub { margin-top: 8px; font-size: 24px; color: rgba(245, 242, 236, 0.6); }
 .p-list { margin-top: 30px; }
@@ -500,7 +522,8 @@ html, body {
 .tile.more.post { transform: translateX(14px); }
 .tile.focused .art { box-shadow: 0 0 0 3px rgba(7, 8, 12, 0.92), 0 0 0 7px #fff; }
 .tile.focused .caption { visibility: visible; }
-.tile.launching .art { opacity: 0.6; }
+.tile.launching .art, .widget.launching { opacity: 0.6; }
+.widget.focused { background: rgba(255, 255, 255, 0.1); box-shadow: 0 0 0 3px rgba(7, 8, 12, 0.92), 0 0 0 7px #fff; }
 
 /* customize tile */
 .tile.action .art {

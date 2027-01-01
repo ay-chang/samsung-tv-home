@@ -16,6 +16,9 @@
     <access origin="https://query1.finance.yahoo.com" subdomains="false"/>
     <access origin="https://query2.finance.yahoo.com" subdomains="false"/>
     <access origin="https://rss.nytimes.com" subdomains="false"/>
+    <access origin="https://accounts.spotify.com" subdomains="false"/>
+    <access origin="https://api.spotify.com" subdomains="false"/>
+    <access origin="https://scdn.co" subdomains="true"/>
     <tizen:profile name="tv-samsung"/>
     <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
 </widget>

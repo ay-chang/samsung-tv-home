@@ -7,7 +7,7 @@ Run from the app folder:  python3 preview/server.py 5178
 """
 import os, sys, urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, unquote
 
 ALLOWED = {'api.open-meteo.com', 'api-endpoint.mta.info',
            'site.api.espn.com', 'a.espncdn.com', 'query1.finance.yahoo.com', 'query2.finance.yahoo.com',
@@ -19,6 +19,9 @@ TV_AGENT = ('Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML,
 
 class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
+        if 'spotify-key' in unquote(self.path):  # your sign-in: other sites in the browser could ask for it
+            self.send_error(404)
+            return
         if not self.path.startswith('/proxy?'):
             return super().do_GET()
         url = parse_qs(urlparse(self.path).query).get('u', [''])[0]

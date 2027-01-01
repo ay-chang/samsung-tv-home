@@ -56,14 +56,16 @@ window.HomeWidgets = function (kit) {
     { id: 'scores', name: 'Scores', about: TEAMS.map(function (t) { return t.name || t.abbr.toUpperCase(); }).join(', ') },
     { id: 'markets', name: 'Markets', about: listText(SYMBOLS.map(function (s) { return s[1]; })) },
     { id: 'headlines', name: 'Top stories', about: 'The latest from The New York Times' },
+    { id: 'spotify', name: 'Spotify', about: 'What is playing on your account, or your recent songs', opens: ['Spotify - Music and Podcasts', 'Spotify'] },
     { id: 'week', name: '7-day forecast', about: 'Highs and lows for the week ahead' },
     { id: 'sun', name: 'Sun & moon', about: 'Sunrise, sunset and the moon phase' },
     { id: 'aquarium', name: 'Aquarium', about: 'Pixel fish swimming around (double width)', size: 2 },
     { id: 'street', name: 'City street', about: 'A prewar block under the real sun and moon (double width)', size: 2 },
     { id: 'platform', name: 'Subway platform', about: 'Trains pull in when real ones are due (triple width, NYC)', size: 3 }
   ];
-  // Animated scenes: built once, then they run themselves (see aquarium.js and street.js).
-  var SCENES = { aquarium: window.HomeAquarium, street: window.HomeStreet, platform: window.HomePlatform };
+  // Widgets that draw themselves: built once, then only updated (the animated scenes and Spotify).
+  var SPOTIFY = window.HomeSpotify(kit);
+  var SCENES = { aquarium: window.HomeAquarium, street: window.HomeStreet, platform: window.HomePlatform, spotify: SPOTIFY };
   // Widgets shown until you pick your own with the Widgets tile (subway is NYC only).
   var DEFAULT_CHOICE = SET.widgets || ['weather', 'scores', 'markets', 'headlines'];
 
@@ -914,6 +916,17 @@ window.HomeWidgets = function (kit) {
     return html + '</div>';
   }
 
+  /* ================= spotify (spotify.js) ================= */
+
+  source('spotify', {
+    users: ['spotify'],
+    every: SPOTIFY.every,
+    fetch: function (done) { SPOTIFY.fetch(function (err, d) { if (d) SPOTIFY.use(d); done(err, d); }); }
+  });
+  // A remembered "sign in" may be out of date: check again straight away.
+  if (SOURCES.spotify.data && SOURCES.spotify.data.signIn) SOURCES.spotify.data = null;
+  SPOTIFY.use(SOURCES.spotify.data);
+
   var RENDER = { weather: renderWeather, week: renderWeek, sun: renderSun, subway: renderSubway,
     scores: renderScores, markets: renderMarkets, headlines: renderHeadlines };
 
@@ -927,7 +940,7 @@ window.HomeWidgets = function (kit) {
   }
 
   function drawPicker() {
-    var order = pickerOrder(), html = '<div class="panel"><div class="p-title">Widgets</div>' +
+    var order = pickerOrder(), html = '<div class="panel tall"><div class="p-title">Widgets</div>' +
       '<div class="p-sub">Four spaces across the top, in this order. Scenes take two or three.</div><div class="p-list">';
     order.forEach(function (id, i) {
       var c = byId(id), on = chosen.indexOf(id);
@@ -1010,6 +1023,12 @@ window.HomeWidgets = function (kit) {
     openPicker: openPicker, pickerKey: pickerKey,
     chosen: function () { return chosen.slice(); },
     fit: fit,
+    // Widgets on screen that open an app with OK: [{ el, app: [names] }].
+    links: function () {
+      return chosen.filter(function (id) { return byId(id).opens; }).map(function (id) {
+        return { el: document.getElementById('w-' + id), app: byId(id).opens };
+      });
+    },
     nameOf: function (id) { return (byId(id) || {}).name || id; },
     choose: function (list) { // show these widgets instead (presets)
       list = fit(list);

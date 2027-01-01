@@ -155,6 +155,7 @@
     col: 0,
     favCol: 0,         // last column used in favorites, for coming back up
     focused: null,
+    link: null,        // the highlighted widget, when it is one that opens an app
     favScroll: 0,      // sideways scroll of the favorites row
     pageY: 0,          // how far the page is scrolled down
     editing: false,
@@ -802,6 +803,7 @@
     if (!tiles.length) return;
     col = Math.max(0, Math.min(col, tiles.length - 1));
 
+    state.link = null;
     if (state.focused) state.focused.classList.remove('focused');
     if (state.rows[state.row] && state.row !== row) spreadAround(state.rows[state.row], -1);
     spreadAround(tiles, col);
@@ -814,6 +816,47 @@
     if (row === 0) scrollFavorites(tile);
     scrollPage(row, tile);
     glowForTile(tile, row);
+  }
+
+  // Highlight a widget that opens an app (Spotify). The favorites row remembers its place.
+  function focusLink(link) {
+    if (state.focused) state.focused.classList.remove('focused');
+    spreadAround(state.rows[0], -1);
+    state.link = link;
+    state.focused = link.el;
+    link.el.classList.add('focused');
+    clearTimeout(sky.timer);
+    sky.timer = setTimeout(function () {
+      var app = linkApp(link), c = app && accentFor(app), p = pagePos(link.el);
+      if (!c || state.link !== link) return;
+      sky.glow = { x: (p.x + link.el.offsetWidth / 2) / 1920, y: (p.y + link.el.offsetHeight) / 1080, c: c, a: glowStrength(c) };
+      showSky(false);
+    }, 140);
+  }
+
+  function linkApp(link) {
+    return state.apps.filter(function (a) { return link.app.some(function (name) { return isApp(name, a); }); })[0];
+  }
+
+  // Up from favorites: to a widget that opens an app if there is one, then to the presets.
+  function goUp() {
+    var link = widgets.links()[0];
+    if (link && !state.link) focusLink(link);
+    else presets.open();
+  }
+
+  function linkKey(k) {
+    var links = widgets.links(), at = links.map(function (l) { return l.el; }).indexOf(state.link.el);
+    if (k === KEY.UP) goUp();
+    else if (k === KEY.DOWN || k === KEY.BACK || k === KEY.ESC || k === KEY.BACKSPACE) focusAt(0, state.favCol);
+    else if (k === KEY.LEFT || k === KEY.RIGHT) {
+      var next = links[at + (k === KEY.LEFT ? -1 : 1)];
+      if (next) focusLink(next);
+    } else if (k === KEY.ENTER) {
+      var app = linkApp(state.link);
+      if (app) launch(app, state.link.el); else toast(state.link.app[state.link.app.length - 1] + ' isn’t installed on this TV');
+    } else return false;
+    return true;
   }
 
   // Move the tiles on each side of the highlighted one a little further away, so the
@@ -1039,12 +1082,13 @@
     var k = e.keyCode;
     if (widgets.pickerOpen()) { e.preventDefault(); widgets.pickerKey(k, KEY); return; }
     if (presets.isOpen()) { e.preventDefault(); presets.key(k); return; }
+    if (state.link) { if (linkKey(k)) e.preventDefault(); return; }
     if (k === KEY.BACK || k === KEY.ESC || k === KEY.BACKSPACE) { e.preventDefault(); onBack(); return; }
     if (state.moving !== null) { e.preventDefault(); handleMoving(k); return; }
     switch (k) {
       case KEY.LEFT: moveFocus(0, -1); break;
       case KEY.RIGHT: moveFocus(0, 1); break;
-      case KEY.UP: if (state.row === 0 && !state.editing) presets.open(); else moveFocus(-1, 0); break;
+      case KEY.UP: if (state.row === 0 && !state.editing) goUp(); else moveFocus(-1, 0); break;
       case KEY.DOWN: moveFocus(1, 0); break;
       case KEY.ENTER: activate(); break;
       default: return;

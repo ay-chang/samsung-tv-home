@@ -147,6 +147,22 @@ Samsung doesn't let any app start at power-on or take over the Home button. This
 | An app tile shows a blurry icon | No bundled logo matched. Add an entry to `ARTWORK` in `app.js` (by app id), plus an SVG in `art/`. Logos are also matched by app name, as the longest file-name prefix. |
 | Widgets say "shows up once the TV is online" | The data request failed. Each data source must be listed as an `<access>` origin in `config.xml`. The TV blocks every other site. |
 
+## Spotify
+
+The `spotify` widget reads what is playing straight from Spotify, with no server in between. It needs a sign-in, and the app's owner needs Spotify Premium.
+
+1. **The person** signs in at https://developer.spotify.com/dashboard, accepts the terms, and creates an app:
+   - any name that doesn't contain "Spotify", such as "TV Home";
+   - redirect URI `http://127.0.0.1:8888/callback` (exactly);
+   - **Web API** ticked.
+2. **The person** copies the **Client ID** from the app's page. The Client Secret is not needed; never ask for it.
+3. **The person** runs `python3 tools/spotify_login.py` in a terminal, pastes the Client ID, and agrees in the browser. It can only read playback and recent songs.
+4. Add `spotify` to `widgets` or a preset in `settings.js`, then build and install.
+
+The sign-in is saved in `spotify-key.js`, which is git-ignored. Never print it, open it or commit it. The TV renews it by itself and keeps the newest version, so never use the same key anywhere else; the preview shows sample songs instead (`?spotify=playing`, `long`, `recent`, `empty` or `signin`). Spotify ends each sign-in after six months: when the widget says so, repeat steps 3 and 4.
+
+Keep Spotify's design rules: their logo with any song details, album covers whole with nothing over them.
+
 ## Your own block
 
 The street widget can show the person's own street. Put the drawing in `block.js`; it is git-ignored, because a picture of someone's home is private. Keep it, and the street name in `settings.js`, out of commits.
@@ -175,4 +191,5 @@ The street widget can show the person's own street. Put the drawing in `block.js
   - `?at=2026-12-23T17:30` shows the street scene at that time.
   - The preview proxy only forwards to hosts listed in `ALLOWED`. Keep that list in sync with `config.xml`.
 - **Measuring on the TV.** The TV's web inspector is blocked. Make a test build that POSTs timings to a small HTTP server on the computer, adding that server's address as an `<access>` origin in the test build only.
+- **Widgets that open an app:** give the widget's `CATALOG` entry an `opens` list of app names. ↑ from Favorites then highlights it, and OK opens the app.
 - **New data sources:** add the origin to `config.xml` and to `ALLOWED` in `preview/server.py`. Prefer sources that need no account or API key.
