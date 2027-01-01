@@ -1023,10 +1023,11 @@ window.HomeWidgets = function (kit) {
     openPicker: openPicker, pickerKey: pickerKey,
     chosen: function () { return chosen.slice(); },
     fit: fit,
-    // Widgets on screen that open an app with OK: [{ el, app: [names] }].
+    // Widgets on screen that open an app with OK: [{ el, app: [names], change(by) }].
+    // change, if there is one, is for left and right while the widget is highlighted.
     links: function () {
       return chosen.filter(function (id) { return byId(id).opens; }).map(function (id) {
-        return { el: document.getElementById('w-' + id), app: byId(id).opens };
+        return { el: document.getElementById('w-' + id), app: byId(id).opens, change: id === 'spotify' ? SPOTIFY.change : null };
       });
     },
     nameOf: function (id) { return (byId(id) || {}).name || id; },

@@ -159,7 +159,7 @@ The `spotify` widget reads what is playing straight from Spotify, with no server
 3. **The person** runs `python3 tools/spotify_login.py` in a terminal, pastes the Client ID, and agrees in the browser. It can only read playback and recent songs.
 4. Add `spotify` to `widgets` or a preset in `settings.js`, then build and install.
 
-The sign-in is saved in `spotify-key.js`, which is git-ignored. Never print it, open it or commit it. The TV renews it by itself and keeps the newest version, so never use the same key anywhere else; the preview shows sample songs instead (`?spotify=playing`, `long`, `recent`, `empty` or `signin`). Spotify ends each sign-in after six months: when the widget says so, repeat steps 3 and 4.
+The sign-in is saved in `spotify-key.js`, which is git-ignored. Never print it, open it or commit it. The TV renews it by itself and keeps the newest version, so never use the same key anywhere else; the preview shows sample songs instead (`?spotify=playing`, `long`, `recent`, `empty` or `signin`; `&look=cat` picks an animation). Spotify ends each sign-in after six months: when the widget says so, repeat steps 3 and 4.
 
 Keep Spotify's design rules: their logo with any song details, album covers whole with nothing over them. The logo and device name can be turned off with `spotify: { header: false }` in `settings.js`; tell the person about Spotify's logo rule if they ask for that.
 

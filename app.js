@@ -852,6 +852,7 @@
     else if (k === KEY.LEFT || k === KEY.RIGHT) {
       var next = links[at + (k === KEY.LEFT ? -1 : 1)];
       if (next) focusLink(next);
+      else if (state.link.change) state.link.change(k === KEY.LEFT ? -1 : 1);
     } else if (k === KEY.ENTER) {
       var app = linkApp(state.link);
       if (app) launch(app, state.link.el); else toast(state.link.app[state.link.app.length - 1] + ' isn’t installed on this TV');

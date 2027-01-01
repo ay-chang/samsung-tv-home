@@ -15,7 +15,8 @@ window.HOME_SETTINGS = {
 
   // The Spotify widget's top line: the Spotify logo and the device that is playing. Spotify asks
   // for its logo wherever song details are shown, so it is on unless you turn it off.
-  spotify: { header: true },
+  // looks: the animations beside the cover, a different one for each song.
+  spotify: { header: true, looks: ['record', 'cassette', 'bars', 'cat', 'drive'] },
 
   // Favorites row on first run: app names as the TV shows them, or app ids. Apps that
   // aren't installed are skipped. After that, favorites are edited on the TV (Customize).
